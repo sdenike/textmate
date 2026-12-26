@@ -1,0 +1,224 @@
+#!/bin/bash
+# Local release: sign, notarize, staple, publish and bump the Homebrew cask,
+# from this machine. Replaces .github/workflows/release.yml, which did the same
+# on a GitHub-hosted runner (see bin/ci for why those are no longer used).
+#
+# Usage:
+#   bin/release             # publish the version at the top of CHANGELOG.md
+#   bin/release --dry-run   # build, sign and verify only: nothing is notarized,
+#                           # tagged, published or pushed
+#
+# One-time setup on the releasing machine:
+#   - a "Developer ID Application" certificate in the login keychain
+#   - a stored notarization login (asks for the Apple ID, team and an
+#     app-specific password; nothing is written to this repository):
+#       xcrun notarytool store-credentials textmate-notary
+#     Use another profile name with NOTARY_PROFILE=<name> bin/release.
+#
+# Refuses to run unless: the work tree is clean, HEAD is origin/master, the tag
+# does not exist yet, and bin/ci has passed on exactly this tree.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+unset GEM_HOME GEM_PATH RUBYLIB RUBYOPT BUNDLE_GEMFILE
+
+REPO="sdenike/textmate"
+TAP="sdenike/homebrew-tap"
+NOTARY_PROFILE="${NOTARY_PROFILE:-textmate-notary}"
+APP="$HOME/build/textmate-revived/xcode/Release/TextMate.app"
+CI_STAMP="$HOME/build/textmate-revived/ci/passed"
+
+DRY_RUN=0
+[ "${1:-}" = "--dry-run" ] && DRY_RUN=1
+
+die () { echo "bin/release: $*" >&2; exit 1; }
+say () { echo "==> $*"; }
+
+# --- what is being released -------------------------------------------------
+
+# The version is the first `## <date> (v<version>)` heading in CHANGELOG.md, the
+# same single source assemble_resources.sh's app_version() reads.
+VERSION="$(grep -om1 '^## .* (v.*)$' CHANGELOG.md | sed 's/.*(v\(.*\))/\1/')"
+[ -n "$VERSION" ] || die "no version line found in CHANGELOG.md"
+case "$VERSION" in
+	*-revived*) ;;
+	*) die "top version '$VERSION' is not a -revived release" ;;
+esac
+TAG="v$VERSION"
+
+HEAD_SHA="$(git rev-parse HEAD)"
+if [ "$DRY_RUN" = 0 ]; then
+	[ -z "$(git status --porcelain)" ] || die "work tree is not clean"
+	git fetch -q origin master
+	[ "$HEAD_SHA" = "$(git rev-parse origin/master)" ] || die "HEAD is not origin/master; release from an up-to-date master"
+	if git ls-remote --tags origin "refs/tags/$TAG" | grep -q "refs/tags/$TAG$"; then
+		die "tag $TAG already exists on origin; nothing to release"
+	fi
+	[ -f "$CI_STAMP" ] && [ "$(cat "$CI_STAMP")" = "$(git rev-parse 'HEAD^{tree}')" ] || die "bin/ci has not passed on this tree; run bin/ci first"
+	xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1 \
+		|| die "no notarization login named '$NOTARY_PROFILE'; run: xcrun notarytool store-credentials $NOTARY_PROFILE"
+fi
+
+# The identity is passed as its hash, so no certificate name or team identifier
+# is ever written into a script, a log line of ours, or this repository.
+CS_IDENTITY="$(security find-identity -v -p codesigning | awk '/Developer ID Application/{print $2; exit}')"
+[ -n "$CS_IDENTITY" ] || die "no Developer ID Application identity in the keychain"
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+say "Releasing $TAG from $HEAD_SHA$([ "$DRY_RUN" = 1 ] && echo ' (dry run)')"
+
+# --- build and sign ---------------------------------------------------------
+
+say "Building signed TextMate.app"
+rm -rf "$APP"   # assemble_resources.sh never deletes, so start from nothing
+xcodebuild -project TextMate.xcodeproj -scheme TextMate -configuration Release \
+	CODE_SIGN_IDENTITY="$CS_IDENTITY" OTHER_CODE_SIGN_FLAGS="--timestamp" build > "$WORK/build.log" 2>&1 \
+	|| { tail -30 "$WORK/build.log" >&2; die "build failed"; }
+[ -d "$APP" ] || die "TextMate.app not found at $APP"
+
+# Every embedded Mach-O (frameworks, helpers, SharedSupport Ruby native .bundle
+# extensions) needs the Developer ID, hardened runtime and a timestamp before
+# notarization.
+#
+# Resources/ is in this list because Applications/PrivilegedTool ships as a bare
+# Mach-O at Contents/Resources/PrivilegedTool -- not a bundle, so the
+# nested-bundle re-seal below never touches it either. Without it, notarization
+# rejected the whole archive:
+#   "The executable requests the com.apple.security.get-task-allow entitlement"
+# That is Xcode's auto-injected debug entitlement; the tool declares none of its
+# own in project.yml, so re-signing here without --entitlements strips it and
+# takes nothing legitimate away. The `file -b | grep Mach-O` guard skips
+# ordinary resource files.
+count=0
+while IFS= read -r -d '' f; do
+	if /usr/bin/file -b "$f" | grep -q 'Mach-O'; then
+		codesign --force --sign "$CS_IDENTITY" --options runtime --timestamp "$f" 2>/dev/null
+		count=$((count+1))
+	fi
+done < <(find "$APP/Contents" -type f \
+           \( -path "*/Frameworks/*" \
+           -o -path "*/MacOS/*" \
+           -o -path "*/SharedSupport/*" \
+           -o -path "*/PlugIns/*" \
+           -o -path "*/Resources/*" \) -print0)
+say "Re-signed $count Mach-O files"
+
+# Re-signing a Mach-O inside a signed bundle (e.g.
+# Dialog.tmplugin/Contents/Resources/tm_dialog) invalidates that bundle's
+# CodeResources seal. Each enclosing bundle is signed again before the outer app.
+count=0
+while IFS= read -r -d '' b; do
+	codesign --force --sign "$CS_IDENTITY" --options runtime --timestamp "$b" 2>/dev/null
+	count=$((count+1))
+done < <(find "$APP/Contents" \
+           \( -name "*.tmplugin" -o -name "*.framework" \
+           -o -name "*.qlgenerator" -o -name "*.appex" \) \
+           -type d -print0)
+say "Re-sealed $count nested bundles"
+
+# Entitlements.plist has a ${CS_GET_TASK_ALLOW} placeholder; a release sets it
+# to false so the shipped app is not debuggable.
+sed 's|${CS_GET_TASK_ALLOW}|false|g' Applications/TextMate/Entitlements.plist > "$WORK/Entitlements.plist"
+codesign --force --sign "$CS_IDENTITY" --options runtime --timestamp \
+	--entitlements "$WORK/Entitlements.plist" "$APP" 2>/dev/null
+
+codesign --verify --deep --strict "$APP" || die "codesign verification failed"
+# Into a variable first: with pipefail, `codesign | grep -q` fails when grep
+# exits at the first match and codesign is killed by SIGPIPE.
+SIGNATURE="$(codesign -dvv "$APP" 2>&1)"
+case "$SIGNATURE" in
+	*flags=*runtime*) ;;
+	*) die "hardened runtime flag missing" ;;
+esac
+say "Signature verified, hardened runtime on"
+
+NOTES="$WORK/release-notes.md"
+bin/extract_changes -v "$VERSION" -o "$NOTES" CHANGELOG.md
+[ -s "$NOTES" ] || die "no release notes extracted for $VERSION"
+
+if [ "$DRY_RUN" = 1 ]; then
+	say "Dry run: stopping before notarization. Release notes would be:"
+	cat "$NOTES"
+	rm -rf "$APP"
+	exit 0
+fi
+
+# --- notarize ---------------------------------------------------------------
+
+say "Notarizing (this waits on Apple)"
+ZIP="$WORK/TextMate-notarize.zip"
+/usr/bin/ditto -ck --keepParent --norsrc --noextattr --noacl --noqtn "$APP" "$ZIP"
+
+# notarytool --wait can exit 0 even when the status is Invalid, so read the
+# status out of the JSON instead of trusting the exit code.
+OUT="$(xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json)"
+STATUS="$(printf '%s' "$OUT" | plutil -extract status raw -o - -)"
+SUBMIT_ID="$(printf '%s' "$OUT" | plutil -extract id raw -o - -)"
+if [ "$STATUS" != "Accepted" ]; then
+	xcrun notarytool log "$SUBMIT_ID" --keychain-profile "$NOTARY_PROFILE" >&2 || true
+	die "notarization failed (status=$STATUS, id=$SUBMIT_ID)"
+fi
+
+# notarytool returns once Apple accepts, but stapler reads the ticket from
+# CloudKit, which can lag a minute or two. Retry until it has propagated.
+attempts=0
+until xcrun stapler staple "$APP" >/dev/null 2>&1; do
+	attempts=$((attempts+1))
+	[ "$attempts" -lt 10 ] || die "stapler failed after 10 attempts"
+	echo "    ticket not available yet; retrying in 30s" >&2
+	sleep 30
+done
+spctl --assess --type execute "$APP" || die "Gatekeeper rejects the stapled app"
+say "Notarized, stapled, accepted by Gatekeeper"
+
+# --- publish ----------------------------------------------------------------
+
+ARCHIVE="$WORK/TextMate-$VERSION.tbz"
+/usr/bin/tar --disable-copyfile -cjf "$ARCHIVE" -C "$(dirname "$APP")" "$(basename "$APP")"
+SHA="$(shasum -a 256 "$ARCHIVE" | cut -d' ' -f1)"
+
+# -beta versions publish as GitHub prereleases: excluded from releases/latest
+# (the stable update feed), picked up by the beta channel's list endpoint.
+PRERELEASE=()
+case "$VERSION" in
+	*-beta*) PRERELEASE=(--prerelease) ;;
+esac
+gh release create "$TAG" -R "$REPO" ${PRERELEASE[@]+"${PRERELEASE[@]}"} \
+	--target "$HEAD_SHA" \
+	--title "TextMate $VERSION" \
+	--notes-file "$NOTES" \
+	--generate-notes \
+	"$ARCHIVE"
+say "Published $TAG"
+
+# Keep the tap's cask in step with the release just published, so
+# `brew upgrade --cask textmate-revived` works without anyone editing a cask by
+# hand. Committed straight to the tap's default branch; its history is the audit
+# trail. A failure here does not undo the release: fix the cask and push it.
+say "Bumping the Homebrew cask"
+gh repo clone "$TAP" "$WORK/homebrew-tap" -- -q --depth 1
+CASK="$WORK/homebrew-tap/Casks/textmate-revived.rb"
+[ -f "$CASK" ] || die "Casks/textmate-revived.rb not found in $TAP (the release itself is published)"
+# Anchored to the two-space indent so only the cask's own stanzas match.
+/usr/bin/sed -i '' -E "s|^  version \".*\"$|  version \"$VERSION\"|" "$CASK"
+/usr/bin/sed -i '' -E "s|^  sha256 \".*\"$|  sha256 \"$SHA\"|" "$CASK"
+grep -q "version \"$VERSION\"" "$CASK" || die "cask version substitution failed (the release itself is published)"
+grep -q "sha256 \"$SHA\"" "$CASK"      || die "cask sha256 substitution failed (the release itself is published)"
+if git -C "$WORK/homebrew-tap" diff --quiet; then
+	echo "    cask already at $VERSION"
+else
+	git -C "$WORK/homebrew-tap" commit -q -am "textmate-revived $VERSION
+
+Released by sdenike/textmate's bin/release.
+sha256 computed from the published TextMate-$VERSION.tbz."
+	git -C "$WORK/homebrew-tap" push -q
+fi
+
+# The signed app in the build tree is a second launchable copy; the published
+# archive is the release. Install it with `brew upgrade --cask textmate-revived`.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$APP" >/dev/null 2>&1 || true
+rm -rf "$APP"
+
+say "Done: https://github.com/$REPO/releases/tag/$TAG"

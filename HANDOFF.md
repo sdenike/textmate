@@ -186,7 +186,11 @@ revert is one line (`runs-on: macos-26`) if signing or notarization misbehaves o
 **v3.0.0-revived.30 (2026-12-25):** the empty tab bar drags the window again on macOS 27
 (`OakTabBarView.mm`: `mouseDownCanMoveWindow` answered `NO`, which makes `performWindowDragWithEvent:` a silent no-op
 there; it now answers `YES` except on the second click of a double-click). Also ships the 2026-10-27 spelling re-check.
-**First release built on the `xcode-27` runner** — if signing or notarization fails, see the revert note above.
+**Not yet published.** Every GitHub-hosted macOS job queued 15 minutes with no runner and was cancelled, on `xcode-27`
+and on `macos-26` alike: the account's Actions allowance is spent. The workflows were removed on 2026-12-26 and CI and
+releases now run on this machine (`bin/ci`, `bin/release`; CLAUDE.md, "CI and releases run on this machine"). The
+runner notes in the paragraph above are history. To publish `.30`: store the notarization login once
+(`xcrun notarytool store-credentials textmate-notary`), then `bin/ci && bin/release` on an up-to-date master.
 
 **v3.0.0-revived.29 (2026-10-13):** the installed `mate` no longer inherits `com.apple.quarantine` from a
 Homebrew-installed bundle (`TerminalPreferences.mm` `cp_path`). Without it Gatekeeper blocked `mate` at launch.
