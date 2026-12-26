@@ -4,6 +4,15 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-26 — Removed `.github/dependabot.yml`
+
+- **What:** deleted the Dependabot config; `.github/` is now gone from the tree.
+- **Why:** it only watched the `github-actions` ecosystem, and the workflows it kept up to date were removed in PR #50.
+- **If interrupted here:** merge the PR, run `bin/ci` on master (the tree changed, so the earlier pass no longer
+  counts), then `bin/release` once the notarization login is stored.
+
+---
+
 ## 2026-12-26 — CI and releases moved off GitHub Actions onto this machine
 
 Branch `ci/run-locally` (from `master` at `5bbc925c`).
