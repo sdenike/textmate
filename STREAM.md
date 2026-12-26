@@ -15,8 +15,9 @@ Branch `fix/titlebar-drag-macos27` (from `master` at `4c1d3810`).
   is now the one passed to `performWindowDragWithEvent:`.
 - **Verified** on the deployed build with synthetic drags: empty area moves the window, dragging a tab does not,
   double-click adds one tab and leaves the frame alone. Not verified: full screen, and a real trackpad.
-- **Not done:** no `CHANGELOG.md` entry (a CHANGELOG merge cuts a release; left for the maintainer).
-- **If interrupted here:** merge the branch's PR; add the CHANGELOG line when a release is wanted.
+- **Release:** maintainer asked for it; `CHANGELOG.md` gained `v3.0.0-revived.30`, so merging the PR cuts a release,
+  the first on the `xcode-27` runner. It also carries the 2026-10-27 spelling fix.
+- **If interrupted here:** check the release workflow run for `v3.0.0-revived.30` (`gh run list -R sdenike/textmate`).
 
 ---
 
