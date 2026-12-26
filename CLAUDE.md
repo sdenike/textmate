@@ -52,7 +52,8 @@ read as a runner outage for a day. Do not add a workflow back.
 - **`bin/ci`** is the gate: `gitleaks` over the whole history, the app build, then the 22 suites in
   its hand-maintained `TESTS` list. Logs land in `~/build/textmate-revived/ci/`, and a pass records
   the tested **tree** hash in `ci/passed` (only from a clean tree). Run it before merging to master.
-  It deletes the built `TextMate.app` afterwards unless given `--keep-app`.
+  It deletes the built `TextMate.app` afterwards unless given `--keep-app`. It needs `multimarkdown`, `gitleaks`,
+  `mercurial` and `subversion` from Homebrew: without `hg` and `svn`, `scm_test` fails 2 of 84 by assertion.
 - **`bin/release`** publishes the version at the top of `CHANGELOG.md`: Developer ID build, re-sign
   of every Mach-O and nested bundle, notarize, staple, `.tbz`, GitHub release, Homebrew cask bump. It
   refuses unless the tree is clean, `HEAD` is `origin/master`, the tag is new and `bin/ci` passed on
