@@ -10,6 +10,37 @@ play-by-play; its top entry always says where the last session stopped. Read HAN
 only when you need the reasoning behind a decision. The design spec itself is
 `docs/superpowers/specs/2026-08-12-textmate-revived-design.md`.
 
+## Shared code hub
+
+`~/Development/fauxframework` holds proven, app-neutral code and hard-won lessons shared by every
+app (private repository `sdenike/fauxframework`). Its `CLAUDE.md` has the full rules.
+
+- **Before writing anything general** (crypto, auth, caching, keychain, networking, design tokens,
+  shared UI, build scripts), **and before spending more than a few minutes on a platform quirk or
+  odd error**, run this with two or three different words (the job, the API name, the error text):
+
+  ```sh
+  git -C ~/Development/fauxframework pull -q --ff-only; ~/Development/fauxframework/scripts/find.sh <words>
+  ```
+
+  `HAVE` = open that one file and start from it. `NOT YET` = read it where it lives and lift it into
+  the hub. `LESSON` = use it. `PENDING` = someone is on it. Never read `INDEX.md` whole or send a
+  subagent to explore the hub.
+- **Before ending a session:** bring general, tested code into the hub; add one line to
+  `LESSONS.md` for anything that took more than 15 minutes to work out; push a fix to the hub when
+  you fix hub-derived code.
+- **Hub changes:** own git worktree, `scripts/check.sh`, commit own files by name, rebase, push.
+  Leave nothing staged or unpushed. Commit and push this repository too, so hub rows point at real
+  commits.
+
+State on 2026-12-25: nothing in the hub replaces code here — its entries are Swift for iOS,
+TypeScript and C, and this tree is Objective-C++ with small SwiftUI islands. 32 lessons from this
+file were copied to the hub's `LESSONS.md`, and five "Not here yet" rows point at
+`OakUIConstructionFunctions` (glass), `Xcode/scripts/gen_mate_version.sh`,
+`bin/verify_resources.sh`, `bin/bench/` and `bin/build`. This repository's fork constraints (arm64
+only, system Ruby 2.6.10, no copyleft-derived code into the hub) still apply to anything moved
+either way.
+
 ## Fork constraints
 
 This is `sdenike/textmate` (remote `origin`), a fork of `textmate/textmate` targeting macOS 26 /
