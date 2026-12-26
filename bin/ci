@@ -53,9 +53,13 @@ step () # name, command...
 
 # multimarkdown renders the About/Legal/CHANGELOG pages in the 'Assemble
 # resources' phase; without it the build fails with "Unable to find a markdown
-# compiler". mercurial and subversion are optional: scm's tests skip the hg and
-# svn cases when they are absent.
+# compiler". mercurial and subversion are needed too: scm's t_hg.cc and t_svn.cc
+# assert that the executable exists, so without them scm_test reports 2 of 84
+# failed and the gate can never pass.
 command -v multimarkdown >/dev/null || { echo "bin/ci: multimarkdown is missing (brew install multimarkdown)" >&2; exit 1; }
+for tool in hg svn; do
+	command -v "$tool" >/dev/null || { echo "bin/ci: $tool is missing (brew install mercurial subversion)" >&2; exit 1; }
+done
 command -v gitleaks      >/dev/null || { echo "bin/ci: gitleaks is missing (brew install gitleaks)" >&2; exit 1; }
 
 HEAD_SHA="$(git rev-parse HEAD)"
