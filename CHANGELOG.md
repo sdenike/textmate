@@ -2,6 +2,21 @@ Title: Release Notes
 
 # Changes
 
+## 2026-12-25 (v3.0.0-revived.30)
+
+The window can be dragged by the tab bar again on macOS 27.
+
+### Fixed
+
+* On macOS 27 a document window could only be moved by the small strip beside
+  the close, minimize and zoom buttons; dragging the empty part of the tab bar
+  did nothing. The empty tab bar moves the window again. Dragging a tab still
+  reorders it or tears it off, and double-clicking the empty tab bar still
+  opens a new tab.
+
+* Spelling underlines could disappear from a document after opening the symbol
+  list (⇧⌘T), and stay gone until the next edit. They are re-checked now.
+
 ## 2026-10-13 (v3.0.0-revived.29)
 
 Installing Shell Support no longer trips Gatekeeper.

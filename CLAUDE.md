@@ -299,6 +299,25 @@ something to clean up into a constraint; it is not. The traffic lights end at x 
 bar's leading inset is 77, derived at runtime from the zoom button's frame rather than hardcoded so
 it collapses to 0 in full screen.
 
+**Dragging the window by the empty tab bar depends on `mouseDownCanMoveWindow`, and macOS 27
+changed what that needs.** The empty space right of the last tab is a background `OakTabView` with a
+nil `tabItem`; its `mouseDragged:` calls `performWindowDragWithEvent:`. Measured on macOS 27.3,
+2026-12-25, with synthetic drags (`cliclick`) against the deployed app:
+
+- With `-[OakTabBarView mouseDownCanMoveWindow]` returning `NO` (as it did since upstream), the
+  call is reached and **silently does nothing** — only the 77-point strip by the traffic lights
+  moved the window. The background view answering `YES` by itself is not enough; the bar must too.
+- With a constant `YES`, the drag works but AppKit treats the bar as titlebar: a double-click on
+  empty space opens a new tab **and** zooms the window.
+- AppKit reads the answer **when the mouse-down is dispatched**, before any handler runs. Setting a
+  flag in `mouseDown:`, or only around the `performWindowDragWithEvent:` call, has no effect.
+
+So both overrides answer through `OakTabBarWindowDragAllowed()`: `YES` unless `NSApp.currentEvent`
+is the second click of a double-click. Real tabs answer `NO` and are torn off instead. The event
+handed to `performWindowDragWithEvent:` is the stored mouse-down, as `NSWindow.h` asks. `lldb`
+cannot attach to the ad-hoc local build to trace AppKit here ("Not allowed to attach"), so the
+above is from behaviour, not from a backtrace.
+
 **Framework artwork must be flattened into the app bundle, and the glob has been wrong twice.**
 `Xcode/scripts/assemble_resources.sh` copies images from `Frameworks/` into `Contents/Resources/`,
 because the frameworks are statically linked and `+[NSImage imageNamed:inSameBundleAsClass:]`

@@ -4,6 +4,23 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-25 — Window could only be dragged by the traffic-light corner (macOS 27)
+
+Branch `fix/titlebar-drag-macos27` (from `master` at `4c1d3810`).
+
+- **Cause:** `-[OakTabBarView mouseDownCanMoveWindow]` returned `NO`. On macOS 27 that makes
+  `performWindowDragWithEvent:` from the empty tab-bar area a silent no-op.
+- **Fix:** `OakTabBarView.mm` only. The bar and its background view answer `YES` except on the second click of a
+  double-click (a constant `YES` made double-click open a tab and zoom the window). The original mouse-down event
+  is now the one passed to `performWindowDragWithEvent:`.
+- **Verified** on the deployed build with synthetic drags: empty area moves the window, dragging a tab does not,
+  double-click adds one tab and leaves the frame alone. Not verified: full screen, and a real trackpad.
+- **Release:** maintainer asked for it; `CHANGELOG.md` gained `v3.0.0-revived.30`, so merging the PR cuts a release,
+  the first on the `xcode-27` runner. It also carries the 2026-10-27 spelling fix.
+- **If interrupted here:** check the release workflow run for `v3.0.0-revived.30` (`gh run list -R sdenike/textmate`).
+
+---
+
 ## 2026-12-25 — Shared code hub wired in (docs only)
 
 Branch `docs/shared-code-hub` (from `master` at `4d09d6ae`). No code change.
