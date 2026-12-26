@@ -4,6 +4,21 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-26 — CI and release back on `macos-26`; `xcode-27` had no runners
+
+Branch `ci/runner-macos-26` (from `master` at `5bbc925c`).
+
+- **What:** `runs-on: macos-26` again in `build-and-test.yml` (both jobs) and `release.yml`. Reverts the label half of
+  `bd50b84c` and `ab1b1d07`.
+- **Why:** every `xcode-27` job since 2026-12-25 queued 15 minutes with `runner_name` empty and was cancelled, so
+  `v3.0.0-revived.30` (merged in PR #48) never built. Not a code failure: the `test` job passed the one time it got a runner.
+- **Trap:** merging this does not start the release. `release.yml` triggers only on a push that touches `CHANGELOG.md`,
+  and rerunning the old run reuses the old workflow file. Start it with
+  `gh workflow run release.yml -R sdenike/textmate --ref master`.
+- **If interrupted here:** merge the PR, dispatch the release as above, then confirm tag `v3.0.0-revived.30` exists.
+
+---
+
 ## 2026-12-25 — Window could only be dragged by the traffic-light corner (macOS 27)
 
 Branch `fix/titlebar-drag-macos27` (from `master` at `4c1d3810`).

@@ -186,7 +186,9 @@ revert is one line (`runs-on: macos-26`) if signing or notarization misbehaves o
 **v3.0.0-revived.30 (2026-12-25):** the empty tab bar drags the window again on macOS 27
 (`OakTabBarView.mm`: `mouseDownCanMoveWindow` answered `NO`, which makes `performWindowDragWithEvent:` a silent no-op
 there; it now answers `YES` except on the second click of a double-click). Also ships the 2026-10-27 spelling re-check.
-**First release built on the `xcode-27` runner** — if signing or notarization fails, see the revert note above.
+**Not built on `xcode-27` after all:** on 2026-12-25/26 five runs in a row (PR, master and the release, plus reruns)
+sat 15 minutes with no runner assigned for that preview label and were cancelled, so CI and the release job went back
+to `runs-on: macos-26` (Xcode 26.4.1). Move forward again only once `xcode-27` jobs reliably get a runner.
 
 **v3.0.0-revived.29 (2026-10-13):** the installed `mate` no longer inherits `com.apple.quarantine` from a
 Homebrew-installed bundle (`TerminalPreferences.mm` `cp_path`). Without it Gatekeeper blocked `mate` at launch.
