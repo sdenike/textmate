@@ -198,6 +198,7 @@ static NSString* const OakTabItemPasteboardType = @"com.macromates.TextMate.tabI
 
 @property (nonatomic) NSTrackingArea* trackingArea;
 @property (nonatomic) NSPoint mouseDownLocation;
+@property (nonatomic) NSEvent* mouseDownEvent;
 @end
 
 @interface OakTabBarView () <NSAccessibilityGroup, NSDraggingSource>
@@ -234,6 +235,16 @@ static void* kOakTabViewTitleContext     = &kOakTabViewTitleContext;
 static void* kOakTabViewPathContext      = &kOakTabViewPathContext;
 static void* kOakTabViewModifiedContext  = &kOakTabViewModifiedContext;
 static void* kOakTabViewSelectedContext  = &kOakTabViewSelectedContext;
+
+// The answer both mouseDownCanMoveWindow overrides in this file give: YES, except
+// for the second click of a double-click. AppKit asks while it dispatches each
+// mouse event, so the answer can depend on NSApp.currentEvent.
+// See -[OakTabBarView mouseDownCanMoveWindow] for why.
+static BOOL OakTabBarWindowDragAllowed ()
+{
+	NSEvent* event = NSApp.currentEvent;
+	return !(event.type == NSEventTypeLeftMouseDown || event.type == NSEventTypeLeftMouseUp) || event.clickCount < 2;
+}
 
 @implementation OakTabView
 + (NSSet*)keyPathsForValuesAffectingCloseButtonAlphaValue
@@ -536,6 +547,13 @@ static void* kOakTabViewSelectedContext  = &kOakTabViewSelectedContext;
 	_textField.textColor = isActive ? NSColor.secondaryLabelColor : NSColor.tertiaryLabelColor;
 }
 
+- (BOOL)mouseDownCanMoveWindow
+{
+	// Only the background view (nil tabItem) moves the window; a real tab is
+	// dragged out of the bar instead. See mouseDragged:.
+	return _tabItem == nil && OakTabBarWindowDragAllowed();
+}
+
 - (NSView*)hitTest:(NSPoint)aPoint
 {
 	// This is required to receive menuForEvent: when control-clicking the text field (right click works)
@@ -566,6 +584,7 @@ static void* kOakTabViewSelectedContext  = &kOakTabViewSelectedContext;
 - (void)mouseDown:(NSEvent*)anEvent
 {
 	_mouseDownLocation = anEvent.locationInWindow;
+	_mouseDownEvent    = anEvent;
 }
 
 - (void)otherMouseDown:(NSEvent*)anEvent
@@ -591,10 +610,19 @@ static void* kOakTabViewSelectedContext  = &kOakTabViewSelectedContext;
 	// mouseUp:, which is where the double-click that opens a new tab is detected.
 	// Waiting for the 2.5pt threshold keeps both: a click still makes a tab, a
 	// drag still moves the window.
+	//
+	// The event handed over is the original mouse-down, as NSWindow.h asks
+	// ("Pass the original mouseDown event to the method").
+	//
+	// On macOS 27 the call is silently ignored -- no error, the window just does
+	// not move -- unless the tab bar answered YES to mouseDownCanMoveWindow when
+	// the mouse went down. See -[OakTabBarView mouseDownCanMoveWindow].
 	if(!_tabItem)
 	{
+		NSEvent* downEvent = _mouseDownEvent ?: anEvent;
 		_mouseDownLocation = NSZeroPoint;
-		[self.window performWindowDragWithEvent:anEvent];
+		_mouseDownEvent    = nil;
+		[self.window performWindowDragWithEvent:downEvent];
 		return;
 	}
 
@@ -607,6 +635,7 @@ static void* kOakTabViewSelectedContext  = &kOakTabViewSelectedContext;
 
 - (void)mouseUp:(NSEvent*)anEvent
 {
+	_mouseDownEvent = nil;
 	if(NSEqualPoints(_mouseDownLocation, NSZeroPoint)) // Ignore mouse up after a dragging session
 		return;
 	else if(anEvent.clickCount == 1 && !self.isSelected && hypot(_mouseDownLocation.x - anEvent.locationInWindow.x, _mouseDownLocation.y - anEvent.locationInWindow.y) < 2.5)
@@ -761,7 +790,21 @@ static void* kOakTabViewSelectedContext  = &kOakTabViewSelectedContext;
 
 - (BOOL)mouseDownCanMoveWindow
 {
-	return NO;
+	// Two measured facts (macOS 27.3, 2026-12-25) pull in opposite directions:
+	//
+	// - With NO, macOS 27 ignores the background view's
+	//   performWindowDragWithEvent: -- the call is reached and nothing moves,
+	//   even when the background view itself answers YES. That left the
+	//   traffic-light corner as the only place to drag the window by.
+	// - With a constant YES, AppKit treats the bar as titlebar, so a
+	//   double-click on empty space both opens a new tab and zooms the window.
+	//
+	// AppKit reads the answer when the mouse-down is dispatched, before any
+	// handler here runs: flipping a flag to YES in mouseDown: or around the
+	// performWindowDragWithEvent: call was tried and does nothing. So the answer
+	// is YES except for the second click of a double-click, which keeps both
+	// the drag and the new tab, without the zoom. Tabs opt out in OakTabView.
+	return OakTabBarWindowDragAllowed();
 }
 
 - (NSButton*)createNewTabButton
