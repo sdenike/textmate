@@ -109,7 +109,11 @@ XcodeGen is needed only to regenerate the project after editing `project.yml`, n
 
 ```sh
 bin/build <framework>/test      # e.g. bin/build scm/test
+bin/ci                          # the whole gate: secrets scan, app build, every listed suite
 ```
+
+Nothing runs on GitHub Actions. `bin/ci` is the check before a merge, and `bin/release` signs,
+notarizes and publishes from the maintainer's machine.
 
 Four targets fail or crash for known environmental reasons on a developer machine, documented in
 `docs/benchmarks/2026-08-12-ninja-parity.md`. That document is the baseline any change should be

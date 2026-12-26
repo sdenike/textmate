@@ -2,9 +2,8 @@
 # Registers this clone's local pre-commit hook (blocks commits containing
 # secrets). core.hooksPath is local git config: it is never transmitted by
 # `git clone`, so every fresh clone or collaborator must run this script
-# once to get local protection — the `gitleaks` CI job is the actual
-# backstop that protects the repository regardless of whether this has
-# been run.
+# once to get local protection. bin/ci scans the whole history as well,
+# which is the backstop now that nothing runs on GitHub Actions.
 set -e
 
 cd "$(dirname "$0")/.."

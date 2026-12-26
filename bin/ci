@@ -1,0 +1,89 @@
+#!/bin/bash
+# Local CI: the whole gate that GitHub Actions used to run, on this machine.
+#
+# GitHub-hosted runners are not used for this repository any more (2026-12-26):
+# the account's Actions allowance is spent by its private repositories, and a
+# job that cannot get a runner queues for 15 minutes and is then cancelled with
+# no log, which reads as an outage rather than a quota. Run this before merging
+# to master; bin/release refuses to publish a commit that has not passed it.
+#
+# Usage:
+#   bin/ci              # secrets scan, app build, every listed test suite
+#   bin/ci --keep-app   # same, but leave the built TextMate.app in the build tree
+#
+# Logs go to ~/build/textmate-revived/ci/<step>.log. On success the tree that
+# passed is recorded in ~/build/textmate-revived/ci/passed -- the tree hash, not
+# the commit, so a merge commit whose content is what was tested still counts.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+KEEP_APP=0
+[ "${1:-}" = "--keep-app" ] && KEEP_APP=1
+
+# Fixed list, not discovered -- add a new framework's `<name>_test` target here
+# by hand when it ships tests.
+#
+# Left out on purpose:
+#   cf, layout      - pure C++ data-structure tests that trap under the parallel runner
+#   command, editor - runner_t::launch() + wait_for_command() poll NSApp events; with
+#                     NSApp nil in a command-line binary the completion never fires and
+#                     the test hangs
+#   file            - test_save_translit depends on iconv //TRANSLIT behaviour that has
+#                     differed between macOS versions
+TESTS="authorization buffer bundles BundlesManager document encoding FileBrowser HTMLOutput io ns OakAppKit parse plist Preferences regexp scm scope selection settings SoftwareUpdate text theme"
+
+LOGS="$HOME/build/textmate-revived/ci"
+APP="$HOME/build/textmate-revived/xcode/Release/TextMate.app"
+mkdir -p "$LOGS"
+rm -f "$LOGS/passed"
+
+FAILED=""
+step () # name, command...
+{
+	local name="$1"; shift
+	local start=$SECONDS
+	printf '%-22s ' "$name"
+	if "$@" > "$LOGS/$name.log" 2>&1; then
+		printf 'ok    %4ds\n' $((SECONDS - start))
+	else
+		printf 'FAIL  %4ds  %s\n' $((SECONDS - start)) "$LOGS/$name.log"
+		FAILED="$FAILED $name"
+	fi
+}
+
+# multimarkdown renders the About/Legal/CHANGELOG pages in the 'Assemble
+# resources' phase; without it the build fails with "Unable to find a markdown
+# compiler". mercurial and subversion are optional: scm's tests skip the hg and
+# svn cases when they are absent.
+command -v multimarkdown >/dev/null || { echo "bin/ci: multimarkdown is missing (brew install multimarkdown)" >&2; exit 1; }
+command -v gitleaks      >/dev/null || { echo "bin/ci: gitleaks is missing (brew install gitleaks)" >&2; exit 1; }
+
+HEAD_SHA="$(git rev-parse HEAD)"
+DIRTY=""
+[ -n "$(git status --porcelain)" ] && DIRTY=" (with uncommitted changes)"
+echo "bin/ci: $HEAD_SHA$DIRTY"
+
+step secrets gitleaks git --no-banner --log-level error .
+step app     bin/build
+case "$FAILED" in *" app"*) ;; *)
+	for t in $TESTS; do
+		step "${t}_test" bin/build "$t/test"
+	done ;;
+esac
+
+# A launchable TextMate.app left in the build tree is indexed by Spotlight and
+# registered with Launch Services as a second copy. bin/deploy-local moves it
+# out; when this run is only a check, remove it. The cost is a relink.
+if [ "$KEEP_APP" = 0 ] && [ -d "$APP" ]; then
+	/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$APP" >/dev/null 2>&1
+	rm -rf "$APP"
+fi
+
+if [ -n "$FAILED" ]; then
+	echo "bin/ci: FAILED:$FAILED"
+	exit 1
+fi
+if [ -z "$DIRTY" ]; then
+	git rev-parse 'HEAD^{tree}' > "$LOGS/passed"
+fi
+echo "bin/ci: passed in ${SECONDS}s"

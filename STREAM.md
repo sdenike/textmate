@@ -4,6 +4,22 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-26 — CI and releases moved off GitHub Actions onto this machine
+
+Branch `ci/run-locally` (from `master` at `5bbc925c`).
+
+- **What:** removed all four workflows; added `bin/ci` (secrets scan, app build, 22 test suites) and `bin/release`
+  (the old `release.yml` as a script: sign, notarize, staple, publish, cask bump). One `.gitleaksignore` entry for a
+  false positive the hosted action never raised (Gravatar hashes in a deleted upstream script).
+- **Why:** the maintainer's Actions allowance is used up by private repositories. macOS jobs queued 15 minutes with no
+  runner and were cancelled, on `xcode-27` and `macos-26` both, so `v3.0.0-revived.30` never built. PR #49 (runner
+  label change) did not help and was closed.
+- **State:** `.30` is merged to master, **not tagged, not published**. `bin/release` needs a notarization login that
+  only the maintainer can store: `xcrun notarytool store-credentials textmate-notary`.
+- **If interrupted here:** merge this branch, then on master run `bin/ci` and `bin/release`.
+
+---
+
 ## 2026-12-25 — Window could only be dragged by the traffic-light corner (macOS 27)
 
 Branch `fix/titlebar-drag-macos27` (from `master` at `4c1d3810`).

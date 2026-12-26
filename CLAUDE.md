@@ -41,6 +41,32 @@ file were copied to the hub's `LESSONS.md`, and five "Not here yet" rows point a
 only, system Ruby 2.6.10, no copyleft-derived code into the hub) still apply to anything moved
 either way.
 
+## CI and releases run on this machine, not on GitHub
+
+There are no workflows under `.github/` any more (removed 2026-12-26). The account's GitHub Actions
+allowance is used up by its private repositories, and the symptom is not an error: a job queues for
+15 minutes with no runner assigned (`runner_name` empty, zero steps) and is cancelled with no log.
+Six macOS runs in a row went that way on two runner labels while Linux jobs started in seconds, which
+read as a runner outage for a day. Do not add a workflow back.
+
+- **`bin/ci`** is the gate: `gitleaks` over the whole history, the app build, then the 22 suites in
+  its hand-maintained `TESTS` list. Logs land in `~/build/textmate-revived/ci/`, and a pass records
+  the tested **tree** hash in `ci/passed` (only from a clean tree). Run it before merging to master.
+  It deletes the built `TextMate.app` afterwards unless given `--keep-app`.
+- **`bin/release`** publishes the version at the top of `CHANGELOG.md`: Developer ID build, re-sign
+  of every Mach-O and nested bundle, notarize, staple, `.tbz`, GitHub release, Homebrew cask bump. It
+  refuses unless the tree is clean, `HEAD` is `origin/master`, the tag is new and `bin/ci` passed on
+  that tree. `bin/release --dry-run` stops after signing and publishes nothing.
+- **Merging a `CHANGELOG.md` change no longer cuts a release.** Nothing is triggered by a push; a
+  release happens only when someone runs `bin/release`.
+- The notarization login is a `notarytool` keychain profile (`textmate-notary` by default), stored
+  once with `xcrun notarytool store-credentials`. The signing identity is looked up by hash at run
+  time. Neither the Apple ID nor the team identifier appears in this repository.
+- The secrets that the old workflow used are still stored in the GitHub repository settings and are
+  now unused.
+
+Older sections below still say "CI" where they describe what the GitHub workflows did at the time.
+
 ## Fork constraints
 
 This is `sdenike/textmate` (remote `origin`), a fork of `textmate/textmate` targeting macOS 26 /
@@ -496,7 +522,7 @@ the checkbox looks correct, and no test in this tree can catch it. Verify by `de
 toggling every control, exporting again and diffing.
 
 **`Preferences_test` exists now** (it did not before Phase 6) and is wired into
-`.github/workflows/build-and-test.yml`'s hand-maintained `TESTS` list — **new `<name>_test` targets
+`bin/ci`'s hand-maintained `TESTS` list — **new `<name>_test` targets
 must be added there by hand**, as that file's own comment says. Testable logic lives in
 `PreferencesSupport`, a small `library.static`, because the full `Preferences` library drags AppKit,
 `settings_t` and a dozen frameworks into a test tool that needs none of them.
@@ -875,7 +901,7 @@ captures `3.0.0`, so every release would store the same string and recreate the 
 release later. It captures `\S+` now.
 
 **An environment variable exported by `bin/build` cannot carry this, and looked like it worked.**
-`release.yml:135` and `build-and-test.yml:28`/`:79` invoke `xcodebuild` **directly**, and so does
+The release build (`bin/release`, and `release.yml` before it) invokes `xcodebuild` **directly**, and so does
 Xcode's ⌘B -- `bin/build` is the one path where it does not matter. A first attempt threaded the
 version through `TEXTMATE_MATE_VERSION` and verified green locally while every shipped binary would
 have fallen back to the hardcoded default. Use a **build script phase**, as
