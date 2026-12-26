@@ -16,7 +16,12 @@ Branch `ci/run-locally` (from `master` at `5bbc925c`).
   label change) did not help and was closed.
 - **State:** `.30` is merged to master, **not tagged, not published**. `bin/release` needs a notarization login that
   only the maintainer can store: `xcrun notarytool store-credentials textmate-notary`.
-- **If interrupted here:** merge this branch, then on master run `bin/ci` and `bin/release`.
+- **Verified:** `bin/ci` passes (22 suites, about 100 s) once `mercurial` and `subversion` are installed; without them
+  `scm_test` fails 2 of 84 by assertion, so `bin/ci` now requires both. `bin/release --dry-run` passes (Developer ID
+  build, 13 Mach-O re-signed, 3 bundles re-sealed, hardened runtime on). Notarization and publishing are **not** exercised.
+- **Trap fixed in `bin/release`:** `codesign -dvv | grep -q` under `pipefail` failed on a good signature (grep exits at
+  the first match, codesign dies of SIGPIPE). The output is read into a variable first.
+- **If interrupted here:** merge PR #50, store the notarization login, then on master run `bin/ci && bin/release`.
 
 ---
 
