@@ -9,3 +9,8 @@
 # new secret anywhere else, including a different line or a later commit to this
 # same file, still gets caught.
 3c79f275f1a504aa3fedf6b4aca600fc7ed808f6:Frameworks/OakTextView/src/OakDocumentView.mm:generic-api-key:130
+
+# bin/generate_contributions.rb (deleted since) mapped Gravatar MD5 hashes to
+# GitHub user names. Public identifiers, not credentials. The hosted gitleaks
+# action never flagged it; gitleaks 8.30.1 run locally by bin/ci does.
+c9fbe54c9c4373f96b26b329e150ecbf1ae85fca:bin/generate_contributions.rb:generic-api-key:52
