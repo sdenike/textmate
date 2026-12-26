@@ -4,6 +4,18 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-25 — Shared code hub wired in (docs only)
+
+Branch `docs/shared-code-hub` (from `master` at `4d09d6ae`). No code change.
+
+- **What:** `CLAUDE.md` gained a "Shared code hub" section (rules for `~/Development/fauxframework`). 32 lessons
+  and five "Not here yet" rows went to the hub at `2825acd`.
+- **Why:** so other apps do not re-pay for facts found here, and this tree checks the hub before writing general code.
+- **Adopted from the hub:** nothing; no entry fits an Objective-C++ tree today.
+- **If interrupted here:** merge the branch's PR. Nothing else is open.
+
+---
+
 ## 2026-10-27 — `buffer_test` spelling failures fixed: `wait_for_repair` never re-checked spelling
 
 Branch `fix/spelling-macos27` (from `master` at `3a654bb9`). Not a macOS 27 regression.
