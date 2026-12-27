@@ -114,8 +114,8 @@ the Homebrew packages `bin/ci` names (`multimarkdown`, `gitleaks`, `mercurial`, 
 message, an issue or a pull request. Refer to the keychain profile by name.
 
 The secrets the old workflow used (`MAC_CERTIFICATE_P12`, `MAC_CERTIFICATE_PWD`, `APPLE_ID`,
-`APPLE_ID_PWD`, `APPLE_TEAM_ID`, `HOMEBREW_TAP_TOKEN`) are still stored in the GitHub repository's
-settings and are unused. They can be deleted there.
+`APPLE_ID_PWD`, `APPLE_TEAM_ID`, `HOMEBREW_TAP_TOKEN`) were deleted from the GitHub repository's
+settings on 2026-12-27. Only `GITLEAKS_LICENSE` remains there, and nothing reads it.
 
 ## How users get the update
 

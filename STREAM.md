@@ -4,6 +4,20 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-27 — leftovers cleaned up; session closed
+
+- **Secrets:** the six secrets the old release workflow used were deleted from this repository's GitHub settings.
+  `GITLEAKS_LICENSE` is still there and unused.
+- **Account-wide:** 41 check-only workflows (`gitleaks.yml`, `ci.yml`, `test-build.yml`) were disabled in 37 of the
+  account's own repositories, because they cannot get a runner. Six workflows that deliver something are still enabled;
+  the list is in the global rules file, section 6.
+- **State:** master is clean, no open pull requests, `.32` is the latest release and is what `/Applications` holds.
+- **Open, the maintainer's decision:** the team identifier, the Apple ID and old session trailers are still in git
+  history from August. Removing them means a history rewrite and a force push.
+- **If interrupted here:** nothing is in flight. Next work starts from `HANDOFF.md`.
+
+---
+
 ## 2026-12-26 — `.32` published; release doc rewritten; credentials scrubbed from the tree
 
 - **Published:** `v3.0.0-revived.31` and `.32` with `bin/release`; `.32` installed from Homebrew, Gatekeeper accepts

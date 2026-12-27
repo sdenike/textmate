@@ -64,8 +64,8 @@ read as a runner outage for a day. Do not add a workflow back.
 - The notarization login is a `notarytool` keychain profile (`textmate-notary` by default), stored
   once with `xcrun notarytool store-credentials`. The signing identity is looked up by hash at run
   time. Neither the Apple ID nor the team identifier appears in this repository.
-- The secrets that the old workflow used are still stored in the GitHub repository settings and are
-  now unused.
+- The six secrets the old workflow used were deleted from the GitHub repository settings on
+  2026-12-27. Only `GITLEAKS_LICENSE` is still stored there, and nothing reads it.
 
 Older sections below still say "CI" where they describe what the GitHub workflows did at the time.
 
