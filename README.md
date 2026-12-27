@@ -119,6 +119,18 @@ Four targets fail or crash for known environmental reasons on a developer machin
 `docs/benchmarks/2026-08-12-ninja-parity.md`. That document is the baseline any change should be
 compared against.
 
+## Releasing
+
+```sh
+bin/ci                # must pass on the commit being released
+bin/release           # sign, notarize, publish, bump the Homebrew cask
+bin/release --dry-run # build and sign only; publishes nothing
+```
+
+`bin/release` publishes the version at the top of `CHANGELOG.md`. It needs a Developer ID Application
+certificate in the keychain and a stored notarization login
+(`xcrun notarytool store-credentials textmate-notary`). No credential is kept in this repository.
+
 ## Building from within TextMate
 
 Self-hosted building (pressing ⌘B inside a running TextMate.app to rebuild TextMate itself)
