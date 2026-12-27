@@ -236,16 +236,6 @@ static void* kOakTabViewPathContext      = &kOakTabViewPathContext;
 static void* kOakTabViewModifiedContext  = &kOakTabViewModifiedContext;
 static void* kOakTabViewSelectedContext  = &kOakTabViewSelectedContext;
 
-// The answer both mouseDownCanMoveWindow overrides in this file give: YES, except
-// for the second click of a double-click. AppKit asks while it dispatches each
-// mouse event, so the answer can depend on NSApp.currentEvent.
-// See -[OakTabBarView mouseDownCanMoveWindow] for why.
-static BOOL OakTabBarWindowDragAllowed ()
-{
-	NSEvent* event = NSApp.currentEvent;
-	return !(event.type == NSEventTypeLeftMouseDown || event.type == NSEventTypeLeftMouseUp) || event.clickCount < 2;
-}
-
 @implementation OakTabView
 + (NSSet*)keyPathsForValuesAffectingCloseButtonAlphaValue
 {
@@ -551,7 +541,7 @@ static BOOL OakTabBarWindowDragAllowed ()
 {
 	// Only the background view (nil tabItem) moves the window; a real tab is
 	// dragged out of the bar instead. See mouseDragged:.
-	return _tabItem == nil && OakTabBarWindowDragAllowed();
+	return _tabItem == nil;
 }
 
 - (NSView*)hitTest:(NSPoint)aPoint
@@ -640,7 +630,7 @@ static BOOL OakTabBarWindowDragAllowed ()
 		return;
 	else if(anEvent.clickCount == 1 && !self.isSelected && hypot(_mouseDownLocation.x - anEvent.locationInWindow.x, _mouseDownLocation.y - anEvent.locationInWindow.y) < 2.5)
 		[NSApp sendAction:self.action to:self.target from:self];
-	else if(anEvent.clickCount == 2)
+	else if(anEvent.clickCount == 2 && self.doubleAction)
 		[NSApp sendAction:self.doubleAction to:self.target from:self];
 }
 
@@ -772,8 +762,10 @@ static BOOL OakTabBarWindowDragAllowed ()
 		_dropTabAtIndex  = -1;
 
 		_backgroundView = [[OakTabView alloc] initWithFrame:NSZeroRect tabItem:nil parent:nil];
-		_backgroundView.target       = self;
-		_backgroundView.doubleAction = @selector(newTab:);
+		_backgroundView.target = self;
+		// No doubleAction: a double-click on the empty bar belongs to AppKit, which
+		// applies the user's title bar double-click setting (zoom, minimize or
+		// nothing). Upstream opened a new tab here. See mouseDownCanMoveWindow.
 		[self addSubview:_backgroundView positioned:NSWindowBelow relativeTo:nil];
 
 		[self addSubview:self.createNewTabButton positioned:NSWindowAbove relativeTo:nil];
@@ -790,21 +782,20 @@ static BOOL OakTabBarWindowDragAllowed ()
 
 - (BOOL)mouseDownCanMoveWindow
 {
-	// Two measured facts (macOS 27.3, 2026-12-25) pull in opposite directions:
+	// The empty part of the tab bar behaves as title bar: drag moves the window,
+	// double-click does what System Settings says a title bar double-click does.
 	//
-	// - With NO, macOS 27 ignores the background view's
-	//   performWindowDragWithEvent: -- the call is reached and nothing moves,
-	//   even when the background view itself answers YES. That left the
-	//   traffic-light corner as the only place to drag the window by.
-	// - With a constant YES, AppKit treats the bar as titlebar, so a
-	//   double-click on empty space both opens a new tab and zooms the window.
+	// Measured on macOS 27.3 (2026-12-25): with NO here, macOS 27 ignores the
+	// background view's performWindowDragWithEvent: -- the call is reached and
+	// nothing moves, even when the background view itself answers YES -- which
+	// left the traffic-light corner as the only place to drag the window by.
+	// AppKit reads the answer when the mouse-down is dispatched, so it cannot be
+	// switched on from inside mouseDown:.
 	//
-	// AppKit reads the answer when the mouse-down is dispatched, before any
-	// handler here runs: flipping a flag to YES in mouseDown: or around the
-	// performWindowDragWithEvent: call was tried and does nothing. So the answer
-	// is YES except for the second click of a double-click, which keeps both
-	// the drag and the new tab, without the zoom. Tabs opt out in OakTabView.
-	return OakTabBarWindowDragAllowed();
+	// With YES, AppKit also handles the double-click itself. Until 2026-12-26
+	// the answer was NO for the second click, to keep upstream's "double-click
+	// opens a new tab"; the + button and Cmd-T do that. Tabs opt out in OakTabView.
+	return YES;
 }
 
 - (NSButton*)createNewTabButton

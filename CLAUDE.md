@@ -335,13 +335,17 @@ nil `tabItem`; its `mouseDragged:` calls `performWindowDragWithEvent:`. Measured
 - With `-[OakTabBarView mouseDownCanMoveWindow]` returning `NO` (as it did since upstream), the
   call is reached and **silently does nothing** — only the 77-point strip by the traffic lights
   moved the window. The background view answering `YES` by itself is not enough; the bar must too.
-- With a constant `YES`, the drag works but AppKit treats the bar as titlebar: a double-click on
-  empty space opens a new tab **and** zooms the window.
+- With a constant `YES`, the drag works and AppKit treats the bar as titlebar, so it also handles a
+  double-click on empty space itself (zoom or minimize, per System Settings).
 - AppKit reads the answer **when the mouse-down is dispatched**, before any handler runs. Setting a
   flag in `mouseDown:`, or only around the `performWindowDragWithEvent:` call, has no effect.
 
-So both overrides answer through `OakTabBarWindowDragAllowed()`: `YES` unless `NSApp.currentEvent`
-is the second click of a double-click. Real tabs answer `NO` and are torn off instead. The event
+So both overrides answer `YES` (the background `OakTabView` only when its `tabItem` is nil; real tabs
+answer `NO` and are torn off instead). **The background view has no `doubleAction` any more.** Upstream
+opened a new tab on a double-click there, and for one release (`.30`) the overrides answered `NO` on the
+second click to keep that; the maintainer asked for standard title bar behaviour on 2026-12-26, so the
+double-click now belongs to AppKit. Do not restore `newTab:` there: with `YES` in force it would both
+open a tab and zoom. The event
 handed to `performWindowDragWithEvent:` is the stored mouse-down, as `NSWindow.h` asks. `lldb`
 cannot attach to the ad-hoc local build to trace AppKit here ("Not allowed to attach"), so the
 above is from behaviour, not from a backtrace.

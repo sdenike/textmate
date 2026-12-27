@@ -183,6 +183,10 @@ runner moved to the `xcode-27` image (Xcode 27.1, a GitHub *preview* label) on 2
 revert is one line (`runs-on: macos-26`) if signing or notarization misbehaves on the new image. Parse benchmark unchanged
 (1.09 s). `buffer_test`'s three spelling tests are fixed (STREAM.md 2026-10-27: `wait_for_repair` never re-checked spelling); `buffer` is now in CI's `TESTS` list.
 
+**v3.0.0-revived.32 (2026-12-26):** double-clicking the empty tab bar zooms the window (standard title bar behaviour)
+instead of opening a new tab. `OakTabBarView`'s `mouseDownCanMoveWindow` is a plain `YES` and the background view's
+`doubleAction` is gone. Checked with synthetic clicks: zoom toggles, tab count unchanged, drag and tab tear-off intact.
+
 **v3.0.0-revived.31 (2026-12-26):** Quick Look previews work in released builds. The release re-sign stripped the
 extension's sandbox entitlement, so it never loaded in any signed release (local builds were fine). `bin/release` keeps
 the entitlements and asserts on them. Details in CLAUDE.md, "QuickLook".
