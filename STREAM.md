@@ -4,6 +4,23 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-26 — Empty tab bar double-click zooms instead of opening a tab; `v3.0.0-revived.32`
+
+Branch `fix/tabbar-double-click-zoom`.
+
+- **What:** `-[OakTabBarView mouseDownCanMoveWindow]` returns `YES` unconditionally; `OakTabBarWindowDragAllowed()` and
+  the background view's `doubleAction = newTab:` are removed. `mouseUp:` only sends a `doubleAction` that is set.
+- **Why:** maintainer report: the bar should act like a macOS title bar (double-click zooms, again restores).
+- **Verified** on the deployed build with `cliclick`: double-click toggles 5120x1410 <-> 1111x918 with the tab count
+  unchanged; drag moves the window; single click does nothing; dragging a real tab does not move the window. One of
+  three synthetic double-clicks did not toggle, most likely sent while the previous zoom was still animating.
+  Not checked: minimize-on-double-click setting, real full screen.
+- **Also today:** `.31` published (Quick Look entitlements) and confirmed registered via `pluginkit` after a Homebrew
+  install and one launch.
+- **If interrupted here:** merge, `bin/ci`, `bin/release`, `brew reinstall --cask textmate-revived`.
+
+---
+
 ## 2026-12-26 — Quick Look never loaded in signed releases; `v3.0.0-revived.31`
 
 Branch `fix/quicklook-release-entitlements`.

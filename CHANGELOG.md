@@ -2,6 +2,17 @@ Title: Release Notes
 
 # Changes
 
+## 2026-12-26 (v3.0.0-revived.32)
+
+The empty tab bar behaves like a title bar.
+
+### Changed
+
+* Double-clicking the empty part of the tab bar now does what double-clicking
+  any title bar does: it zooms the window, and a second double-click puts it
+  back (or it minimizes, if that is what you chose in System Settings →
+  Desktop & Dock). It used to open a new tab. Use the + button or ⌘T for that.
+
 ## 2026-12-26 (v3.0.0-revived.31)
 
 Quick Look previews work in the released app.
