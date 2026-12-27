@@ -2,6 +2,24 @@ Title: Release Notes
 
 # Changes
 
+## 2026-12-26 (v3.0.0-revived.31)
+
+Quick Look previews work in the released app.
+
+### Fixed
+
+* Pressing Space on a source file in Finder showed no TextMate preview if you
+  installed TextMate from a release or through Homebrew. The release signing
+  step removed the Quick Look extension's sandbox permission, and macOS will
+  not load an extension without it. Builds made from source were not affected,
+  which is why it went unnoticed. The extension keeps its permission now.
+
+### Build
+
+* Releases are built, signed and notarized on the maintainer's Mac with
+  `bin/release`, and checked beforehand with `bin/ci`. Nothing runs on GitHub
+  Actions any more.
+
 ## 2026-12-25 (v3.0.0-revived.30)
 
 The window can be dragged by the tab bar again on macOS 27.

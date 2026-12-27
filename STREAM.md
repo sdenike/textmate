@@ -4,6 +4,21 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-26 — Quick Look never loaded in signed releases; `v3.0.0-revived.31`
+
+Branch `fix/quicklook-release-entitlements`.
+
+- **What:** `bin/release` passes `Xcode/generated/QuickLookExtension.entitlements` when it re-seals the `.appex`, and
+  fails if `com.apple.security.app-sandbox` is missing afterwards. CHANGELOG gains `.31`; README gains "Releasing".
+- **Why:** after installing `.30` through Homebrew the extension was absent from `pluginkit`. Its signature carried no
+  entitlements at all, and `.29` (built by the old GitHub workflow) was the same: `codesign --force` without
+  `--entitlements` drops them. Not caused by the move to local releases; the script was a faithful port.
+- **Verified so far:** `bin/release --dry-run` reports the extension sandboxed.
+- **If interrupted here:** merge, `bin/ci`, `bin/release`, `brew reinstall --cask textmate-revived`, launch once, then
+  `pluginkit -m -p com.apple.quicklook.preview` must list `com.shelbydenike.TextMate.QuickLookExtension(3.0.0-revived.31)`.
+
+---
+
 ## 2026-12-26 — `v3.0.0-revived.30` published with `bin/release`
 
 - **What:** ran `bin/release` on master at `ae78700a` after `bin/ci` passed on that tree. Signed, notarized, stapled,
