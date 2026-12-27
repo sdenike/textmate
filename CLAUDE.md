@@ -816,6 +816,16 @@ Four things about this cost a day between them; none is guessable from the code:
   claims, and 62 of them advertising the retired `.qlgenerator` at Default rank pre-empted the new
   extension entirely. Clean up with `lsregister -u <path>`, not just `rm -rf`.
 
+**Every signed release up to v3.0.0-revived.30 shipped the extension unable to load, and no test could see it.**
+The release re-signs each nested bundle with `codesign --force`, and without `--entitlements` that *replaces* the
+signature Xcode made and drops its entitlements, `com.apple.security.app-sandbox` included. The "must be sandboxed"
+rule above then applies: `pluginkit -m -p com.apple.quicklook.preview` simply does not list it. Local builds are ad-hoc
+and never re-signed, so every check of Quick Look done during development passed. Found 2026-12-26 by installing the
+release through Homebrew and comparing
+`codesign -d --entitlements - --xml <appex>` (empty) with `Xcode/generated/QuickLookExtension.entitlements`.
+`bin/release` now passes that file when it re-seals the `.appex` and fails if the sandbox entitlement is missing
+afterwards. A freshly installed release registers the extension only after the app has been launched once.
+
 Diagnosing it needs care: `log show` returns nothing at all in some sandboxes, and reading that
 silence as "the extension never ran" sent two rounds of investigation the wrong way. Sampling the
 live process (`sample <pid>`) is what actually located the hang.
