@@ -4,6 +4,17 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-26 — `v3.0.0-revived.30` published with `bin/release`
+
+- **What:** ran `bin/release` on master at `ae78700a` after `bin/ci` passed on that tree. Signed, notarized, stapled,
+  Gatekeeper-accepted, GitHub release created, `sdenike/homebrew-tap` cask bumped.
+- **Checked:** the release is the latest; the cask's `version` and `sha256` match the downloaded `.tbz`.
+- **Setup that made it possible:** notarization login stored by the maintainer as keychain profile `textmate-notary`.
+- **If interrupted here:** nothing pending. `/Applications/TextMate.app` is still the ad-hoc local `.30` build, which
+  cannot self-update; `brew upgrade --cask textmate-revived` installs the signed one.
+
+---
+
 ## 2026-12-26 — Removed `.github/dependabot.yml`
 
 - **What:** deleted the Dependabot config; `.github/` is now gone from the tree.

@@ -57,7 +57,8 @@ read as a runner outage for a day. Do not add a workflow back.
 - **`bin/release`** publishes the version at the top of `CHANGELOG.md`: Developer ID build, re-sign
   of every Mach-O and nested bundle, notarize, staple, `.tbz`, GitHub release, Homebrew cask bump. It
   refuses unless the tree is clean, `HEAD` is `origin/master`, the tag is new and `bin/ci` passed on
-  that tree. `bin/release --dry-run` stops after signing and publishes nothing.
+  that tree. `bin/release --dry-run` stops after signing and publishes nothing. First used for
+  `v3.0.0-revived.30` on 2026-12-26, end to end.
 - **Merging a `CHANGELOG.md` change no longer cuts a release.** Nothing is triggered by a push; a
   release happens only when someone runs `bin/release`.
 - The notarization login is a `notarytool` keychain profile (`textmate-notary` by default), stored
