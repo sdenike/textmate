@@ -3,7 +3,7 @@
 #
 # check_bundle_commands -- static Ruby-1.8-era breakage scanner for installed
 # TextMate bundles. This is the regression net for the jcode/parsedate/iconv
-# compatibility shims (3171b9c8) and the RUBYLIB/LC_CTYPE delivery that makes
+# compatibility shims (ee89a99b) and the RUBYLIB/LC_CTYPE delivery that makes
 # them reachable.
 #
 # SAFETY: this script never executes a bundle command body. Bundle commands
@@ -205,7 +205,7 @@ end
 # The whole reason this checker exists: a small, explicit, knowable list of
 # Ruby stdlib libraries that shipped in 1.8 and no longer resolve under
 # 2.6.10 -- confirmed empirically against the running system Ruby, not
-# inferred. jcode/iconv/parsedate are the three CLAUDE.md and 3171b9c8 name
+# inferred. jcode/iconv/parsedate are the three CLAUDE.md and ee89a99b name
 # as shimmed (Bundle Support.tmbundle's Support/shared/lib/); ftools,
 # generator and soap are the other three CLAUDE.md's "KNOWN GAP" audit names
 # as confirmed-absent-but-worth-watching-for. A require that fails and is

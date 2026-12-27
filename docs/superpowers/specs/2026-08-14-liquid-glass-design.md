@@ -24,7 +24,7 @@ background.
 
   **Correction, 2026-08-15.** An earlier revision of this line claimed the PR "reintroduces 11
   `.rave` files — the build system Phase 2 deleted." **That was wrong**, and Seifert said so on
-  commit `7cf1ff90`: *"removing the .rave build system was the first thing I did. My fork build with
+  commit `71e905a3`: *"removing the .rave build system was the first thing I did. My fork build with
   Xcode all the way."* Checked against the GitHub API, he is right — all **63** `.rave` files in that
   diff carry status `removed`, and the PR **adds** `Applications/TextMate/TextMate.xcodeproj`. The 63
   appear in the diff at all only because upstream `textmate/textmate` still ships `.rave`; deleting a

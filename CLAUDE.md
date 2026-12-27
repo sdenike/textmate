@@ -69,6 +69,13 @@ read as a runner outage for a day. Do not add a workflow back.
 
 Older sections below still say "CI" where they describe what the GitHub workflows did at the time.
 
+**History after `d1f6a566` (2026-08-13) was rewritten on 2026-12-27** to take the team identifier, the Apple ID and
+session trailers out of every commit; `STREAM.md` has the details. Hashes cited in the tracked files were updated, but a
+hash from an old note, a pull request page or another clone may be from before: look it up in
+`~/build/textmate-revived/history-rewrite/commit-map.txt`. Never merge or push a branch from a clone made before that
+date, because it carries the old commits back in. A rewrite like that must stay partial (`--refs … ^<base>`): a full one
+strips signatures and changes upstream's hashes.
+
 ## Fork constraints
 
 This is `sdenike/textmate` (remote `origin`), a fork of `textmate/textmate` targeting macOS 26 /
@@ -233,7 +240,7 @@ NSView*                     OakWrapInGlass (NSView* bar, NSGlassEffectViewStyle 
 ```
 
 **Adoption is complete: `NSVisualEffect` no longer appears anywhere in the tree.** All 12 sites
-moved across, finishing at `6c7a46cb`. Design:
+moved across, finishing at `fba3c3ed`. Design:
 `docs/superpowers/specs/2026-08-14-liquid-glass-design.md`.
 
 **`OakWrapInGlass` is the one to reach for**, and 8 of the 10 adoption sites use it — the file

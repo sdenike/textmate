@@ -4,6 +4,34 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-27 — History rewritten to remove the team identifier, the Apple ID and session trailers
+
+- **What:** every commit after `d1f6a566` (2026-08-13, the last one that needed no change) was rewritten with
+  `git filter-repo --refs <refs containing the first affected commit> ^d1f6a566`. In file contents and commit messages
+  the team identifier became `<team id>` and the Apple ID `<redacted>`; 56 `Claude-Session:` trailers and one session
+  link were dropped from messages. 288 commits were rewritten; 19 branches and 17 tags (`v3.0.0-revived.16` to `.32`)
+  were force pushed. Master is now `8d61be30` with the **same tree** as before (`82f35297`).
+- **Why a partial rewrite:** a full one drops commit signatures, which would have changed the hashes of upstream's
+  signed commits and cut this fork off from `textmate/textmate` and `textmatelives`. Everything up to `d1f6a566` keeps
+  its hash. Rewritten merge commits no longer show GitHub's "Verified" mark.
+- **Checked afterwards:** `git log -S` and a message grep find none of the three strings on any branch or tag of
+  `origin`; `gitleaks` passes; the three latest releases are still published and `.32` is still Latest; pull request,
+  issue and release text was already clean. Hashes cited in this file, `CLAUDE.md`, one spec and one script comment
+  were updated to the new values (79 places) in the same change as this entry.
+- **What the rewrite cannot reach:** GitHub still serves the old commits by hash and through `refs/pull/*` (closed pull
+  requests), which nobody can push to. Only GitHub Support can remove them and expire the cached views. Any other clone
+  made before today also still holds them.
+- **Kept on this machine only, outside the repository:** `~/build/textmate-revived/history-rewrite/` holds
+  `pre-rewrite-local.bundle` (the complete old history, **with** the removed strings) and `commit-map.txt` (old hash to
+  new). Delete the bundle once nothing is missed.
+- **`bin/ci` stamp:** it records tree `e7c9a274`, from before two documentation-only merges. Run `bin/ci` again before
+  the next `bin/release`.
+- **If interrupted here:** nothing is in flight. A clone that predates today must be re-cloned, or reset with
+  `git fetch origin --force --tags && git reset --hard origin/master`; never merge an old branch back in, it would
+  bring the old commits with it.
+
+---
+
 ## 2026-12-27 — leftovers cleaned up; session closed
 
 - **Secrets:** the six secrets the old release workflow used were deleted from this repository's GitHub settings.
@@ -12,8 +40,7 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
   account's own repositories, because they cannot get a runner. Six workflows that deliver something are still enabled;
   the list is in the global rules file, section 6.
 - **State:** master is clean, no open pull requests, `.32` is the latest release and is what `/Applications` holds.
-- **Open, the maintainer's decision:** the team identifier, the Apple ID and old session trailers are still in git
-  history from August. Removing them means a history rewrite and a force push.
+- **Was open, now done (entry above):** the team identifier, the Apple ID and old session trailers in git history.
 - **If interrupted here:** nothing is in flight. Next work starts from `HANDOFF.md`.
 
 ---
@@ -65,7 +92,7 @@ Branch `fix/quicklook-release-entitlements`.
 
 ## 2026-12-26 — `v3.0.0-revived.30` published with `bin/release`
 
-- **What:** ran `bin/release` on master at `ae78700a` after `bin/ci` passed on that tree. Signed, notarized, stapled,
+- **What:** ran `bin/release` on master at `a8a98467` after `bin/ci` passed on that tree. Signed, notarized, stapled,
   Gatekeeper-accepted, GitHub release created, `sdenike/homebrew-tap` cask bumped.
 - **Checked:** the release is the latest; the cask's `version` and `sha256` match the downloaded `.tbz`.
 - **Setup that made it possible:** notarization login stored by the maintainer as keychain profile `textmate-notary`.
@@ -85,7 +112,7 @@ Branch `fix/quicklook-release-entitlements`.
 
 ## 2026-12-26 — CI and releases moved off GitHub Actions onto this machine
 
-Branch `ci/run-locally` (from `master` at `5bbc925c`).
+Branch `ci/run-locally` (from `master` at `5bf8cc67`).
 
 - **What:** removed all four workflows; added `bin/ci` (secrets scan, app build, 22 test suites) and `bin/release`
   (the old `release.yml` as a script: sign, notarize, staple, publish, cask bump). One `.gitleaksignore` entry for a
@@ -106,7 +133,7 @@ Branch `ci/run-locally` (from `master` at `5bbc925c`).
 
 ## 2026-12-25 — Window could only be dragged by the traffic-light corner (macOS 27)
 
-Branch `fix/titlebar-drag-macos27` (from `master` at `4c1d3810`).
+Branch `fix/titlebar-drag-macos27` (from `master` at `862b5488`).
 
 - **Cause:** `-[OakTabBarView mouseDownCanMoveWindow]` returned `NO`. On macOS 27 that makes
   `performWindowDragWithEvent:` from the empty tab-bar area a silent no-op.
@@ -123,7 +150,7 @@ Branch `fix/titlebar-drag-macos27` (from `master` at `4c1d3810`).
 
 ## 2026-12-25 — Shared code hub wired in (docs only)
 
-Branch `docs/shared-code-hub` (from `master` at `4d09d6ae`). No code change.
+Branch `docs/shared-code-hub` (from `master` at `64864418`). No code change.
 
 - **What:** `CLAUDE.md` gained a "Shared code hub" section (rules for `~/Development/fauxframework`). 32 lessons
   and five "Not here yet" rows went to the hub at `2825acd`.
@@ -135,7 +162,7 @@ Branch `docs/shared-code-hub` (from `master` at `4d09d6ae`). No code change.
 
 ## 2026-10-27 — `buffer_test` spelling failures fixed: `wait_for_repair` never re-checked spelling
 
-Branch `fix/spelling-macos27` (from `master` at `3a654bb9`). Not a macOS 27 regression.
+Branch `fix/spelling-macos27` (from `master` at `5deb0c2f`). Not a macOS 27 regression.
 
 - **Cause:** `buffer_t::wait_for_repair` sets `spelling_t::_disabled` for the whole parse (a 10.12-era guard against
   NSSpellChecker's dispatch soft limit) and later just cleared the flag. Every `did_parse` during the repair removed
@@ -308,7 +335,7 @@ thrashing again.
 
 ## 2026-08-29 — RESUME HERE: the benchmark was measuring nothing; fixed, and the fast-reject is confirmed
 
-`perf/benchmark-fidelity` (`bfaf85aa`, `08c2962c`) ready to push.
+`perf/benchmark-fidelity` (`73fa2a30`, `ba5bc7a4`) ready to push.
 
 ### A benchmark that runs is not a benchmark that measures
 
@@ -363,7 +390,7 @@ Apache, C and Objective-C. Python is deliberately left broken — no interpreter
 
 ## 2026-08-29 — RESUME HERE: the documented performance lever was wrong, twice over
 
-`perf/parse-batching` (`66227985`) is ready to push: a headless parse benchmark, a correctness test,
+`perf/parse-batching` (`3abbba16`) is ready to push: a headless parse benchmark, a correctness test,
 and a dispatch counter. **The batching change it was written to justify measured flat and was
 reverted.**
 
@@ -908,7 +935,7 @@ before writing them turned up two things neither doc knew.
 ### CLAUDE.md's Liquid Glass section was describing a plan, not the tree
 
 It still said the glass constructors **"have no callers yet"** and that increments 2-6 would adopt
-them across the 12 `NSVisualEffectView` sites. Adoption actually finished at `6c7a46cb`: there is now
+them across the 12 `NSVisualEffectView` sites. Adoption actually finished at `fba3c3ed`: there is now
 **zero** `NSVisualEffect` anywhere under `Frameworks/` or `Applications/`, and 10 files use glass.
 
 It also documented three entry points when there are five. The missing one is the one that matters:
@@ -1338,7 +1365,7 @@ because the tests call these functions from Objective-C++ too. Only a full `bin/
 verifiable (nm now shows _TMSettingsLastCheckDescription, unmangled), and a known landmine costs
 more than the fix. Cost if wrong: none — the guard is a no-op under a plain-C parse.`
 
-**A spec correction (`f5568c0f`).** The sequencing table called Projects "still plain defaults" and
+**A spec correction (`f88e99a0`).** The sequencing table called Projects "still plain defaults" and
 justified porting it second on that basis. Reading `ProjectsPreferences.mm` shows it declares a
 `tmProperties` map routing three pattern fields through `settings_t` — the same C++ layer the spec
 cites as the reason Files could not go first. The order still holds because the bridge is small, but
@@ -1347,7 +1374,7 @@ the stated reasoning was wrong. Files remains unsuitable as a first pane for its
 
 ### If interrupted here
 
-Branch `phase-6/swiftui-projects-pane`, unpushed. The Projects pane is committed (`48ad06be`) and
+Branch `phase-6/swiftui-projects-pane`, unpushed. The Projects pane is committed (`d8a00000`) and
 this fix follows it. **No review has run on either yet**, and no manual QA — the defaults diff
 matters more here than on the last pane, because three checkboxes are negated
 (`disableAutoResize`, `disableTabReordering`, `disableTabAutoClose`) against positively-phrased
@@ -1478,7 +1505,7 @@ maintainer's attention on the *merged* SoftwareUpdate pane, independent of anyth
 
 Branch `phase-6/swiftui-preferences`, 13 commits, **unpushed and unmerged**. Build green, 4 tests
 passing and now actually running in CI. All four plan tasks complete, each reviewed, plus a final
-whole-branch pass and its fix wave (`4c1ea1ab`).
+whole-branch pass and its fix wave (`4aa71d22`).
 
 ### The finding that justified the whole-branch review
 
@@ -2087,7 +2114,7 @@ follow-up screenshot shows the crop still wrong, re-check `Image(nsImage:)`'s in
 ## 2026-08-19 — The textmatelives background image is back, at the maintainer's request, in the About window and behind Setup Assistant's Welcome step
 
 **What:** Recovered `Applications/TextMate/about/css/tml_image.png` (579,466 bytes) from git blob
-`bb196fc9`, the exact bytes `ac04adfa` deleted on 2026-08-14, via `git cat-file -p`. Restored the
+`bb196fc9`, the exact bytes `30b42cb3` deleted on 2026-08-14, via `git cat-file -p`. Restored the
 `background-image: url("tml_image.png")` rule in `about/css/stylesheet.css` that commit removed,
 and rewrote the comment above it — it used to explain the removal; now it records the removal *and*
 the restoration, with both commit references, rather than leaving a stale note beside the image it
@@ -2104,7 +2131,7 @@ succeeded; `TextMate_test` 14/14. Built bundle confirmed to contain both `styles
 `tml_image.png` under `Contents/Resources/About/css/`.
 
 **Why:** The maintainer knows the provenance — textmatelives' artwork, not this fork's — and asked
-for it back anyway; `ac04adfa`'s own removal rationale doesn't apply once that's an informed choice
+for it back anyway; `30b42cb3`'s own removal rationale doesn't apply once that's an informed choice
 rather than an inherited default. Same image, two spots: the About window already had the CSS
 machinery for it, and the Setup Assistant's Welcome step is the other "first impression" surface in
 the app, so reusing the recovered file there costs nothing further to ship (579 KB once, not twice)
@@ -2221,7 +2248,7 @@ reclassification path, hasn't been traced.
 ## 2026-08-19 — Setup Assistant complete; the final review caught what eight task reviews could not
 
 All eight tasks of `docs/superpowers/plans/2026-08-18-setup-assistant.md` are implemented and
-reviewed, plus a final whole-branch pass and its fix wave (`2d03ce34`). Build succeeds, 14 tests
+reviewed, plus a final whole-branch pass and its fix wave (`4d22986c`). Build succeeds, 14 tests
 pass, working tree clean on `phase-6/swiftui-onboarding`.
 
 ### The two defects worth remembering
@@ -2359,8 +2386,8 @@ force-unwrap and would otherwise now describe code that no longer exists.
 version contains `-revived` and no matching tag exists yet. Inventing the next version number now
 would auto-publish the moment this branch merges — before the maintainer's own manual QA pass. Dug
 into `git log -S'## Unreleased' -- CHANGELOG.md` and found the repo already has exactly this
-pattern: commit `761a219a` added a bare `## Unreleased` heading for a feature landing, and a later,
-separate `release:` commit (`c0631a40`) renamed it to a dated `(v3.0.0-revived.23)` heading plus a
+pattern: commit `55658723` added a bare `## Unreleased` heading for a feature landing, and a later,
+separate `release:` commit (`bdd59268`) renamed it to a dated `(v3.0.0-revived.23)` heading plus a
 one-line summary. Followed that convention exactly rather than inventing a new one. Confirmed safe
 by running the workflow's own extraction regex against the edited file: it still resolves to
 `3.0.0-revived.25`, the already-tagged top entry, because `## Unreleased` has no `(v...)` suffix to
@@ -2667,7 +2694,7 @@ Task 8, so none of this can affect normal startup in the meantime.
 ## 2026-08-18 — two independent routes to a hung app, both closed before anyone clicked
 
 Task 4 of the Setup Assistant plan landed the window and the `Help → Setup Assistant…` item
-(`a0d16a0c`), then a reentrancy guard (`399cd307`). Both changes exist because of the same failure:
+(`42462a28`), then a reentrancy guard (`c1b92f68`). Both changes exist because of the same failure:
 an app-modal session with no window on screen, unresponsive, recoverable only by force-quit.
 
 **Route one — no window delegate.** The plan's code relied on `-windowWillClose:` calling
@@ -2741,7 +2768,7 @@ has ever contained a Swift file" note in `CLAUDE.md` before starting it.
 
 ## 2026-08-18 — a test that could not fail, and the plan line that caused it
 
-`b22a2479` corrects `test_legacy_bundle_prompt_key_does_not_suppress_the_assistant`. It wrote
+`29dc3d75` corrects `test_legacy_bundle_prompt_key_does_not_suppress_the_assistant`. It wrote
 `@"didPromptForDefaultBundles"`; the real constant is
 `kUserDefaultsDidPromptForDefaultBundlesKey = @"DidPromptForDefaultBundles"` — capital D —
 at `Frameworks/BundlesManager/src/BundlesManager.mm:28`. `NSUserDefaults` keys are case-sensitive,
@@ -2765,7 +2792,7 @@ avoid one string is the worse trade. The comment is what keeps it honest.`
 ### If interrupted here
 
 Task 3 of `docs/superpowers/plans/2026-08-18-setup-assistant.md` is in fix round 1 of 5, awaiting a
-scoped re-review of `b22a2479`. Tasks 1-2 are complete and reviewed clean. Task 4 (the window and
+scoped re-review of `29dc3d75`. Tasks 1-2 are complete and reviewed clean. Task 4 (the window and
 the Help menu item) is briefed and unstarted — it is the first task whose verification needs a human
 at a keyboard, because GUI gestures cannot be synthesised in the agent sandbox.
 
@@ -2981,7 +3008,7 @@ before session restore is something this app has never done.
 
 ## 2026-08-18 — .25 published, and Swift proved to work in this tree
 
-**PR #18 merged** as `a8bc6398`, branch deleted locally and on origin. That fired `release.yml` and
+**PR #18 merged** as `0e3fc1f4`, branch deleted locally and on origin. That fired `release.yml` and
 published **v3.0.0-revived.25**. Now on `phase-6/swiftui-onboarding`, tree clean, nothing in flight.
 
 ### Phase 6's one open question is answered: Swift compiles here
@@ -3020,7 +3047,7 @@ the .25 release finished: `gh run view 32181270935 --repo sdenike/textmate`.
 
 ## 2026-08-18 — clean stop, PR #18 open, phase plan written down
 
-**Nothing is in flight.** Working tree clean, `phase-6/quicklook-extension` pushed at `a9196f06`,
+**Nothing is in flight.** Working tree clean, `phase-6/quicklook-extension` pushed at `ccfcb4c1`,
 [PR #18](https://github.com/sdenike/textmate/pull/18) open against `master` with 8 commits.
 
 **If interrupted here / on resuming:** read `HANDOFF.md`'s **Next** section — the whole remaining
@@ -3118,7 +3145,7 @@ which is the same key the Quick Look extension reads.
 
 - **Quick Look preview theme** — uses `universalThemeUUID`, so a light editor theme looks wrong on
   Quick Look's dark chrome, and `darkModeThemeUUID` is consulted in dark mode even when unset. Wants
-  its own preference. Recorded as a known gap in `2dda56c3`.
+  its own preference. Recorded as a known gap in `6530f37c`.
 - `BundleEditor/templates/*.plist` (8 files) — the old `.rave` shipped them, no current code
   references them, deliberately left unshipped rather than copied blindly.
 
@@ -3184,7 +3211,7 @@ untouched since the Phase 1 merge.
 
 - **QuickLook theme.** The preview uses `universalThemeUUID` — a light theme against Quick Look's
   dark chrome looks wrong — and consults `darkModeThemeUUID` in dark mode even when unset. Wants a
-  dedicated preview-theme preference. Recorded as a known gap in `2dda56c3`.
+  dedicated preview-theme preference. Recorded as a known gap in `6530f37c`.
 - **The maintainer's editor theme showed white.** `themeAppearance = light` with
   `darkModeThemeUUID` unset while the system is dark. Nothing on this branch writes those keys, but
   the prefs file carries a `com.apple.macl` xattr proving the sandboxed extension read that domain,
@@ -3198,7 +3225,7 @@ untouched since the Phase 1 merge.
 
 ## 2026-08-17 — QuickLook extension built, needs one human check
 
-Branch `phase-6/quicklook-extension` at `2785d96b`. **Not merged.** Merging publishes
+Branch `phase-6/quicklook-extension` at `ff6d9cd0`. **Not merged.** Merging publishes
 v3.0.0-revived.25.
 
 ### What landed
@@ -3253,7 +3280,7 @@ minimal grammar set — but it has to be observed first.
 
 ### v3.0.0-revived.24 is out and verified
 
-PR #17 merged (`643ad295`), release published and checked end to end — not merely trusted from the
+PR #17 merged (`a93ae7bb`), release published and checked end to end — not merely trusted from the
 workflow's exit code:
 
 ```
@@ -3363,9 +3390,9 @@ in-application destinations go through the WithinApplication context and are una
 a tab into OakTextView to insert its path, and onto the file browser, both still work. What is lost
 is dragging a tab into another application to hand it the file.`
 
-### Tear-off FEEL fixed after live testing (`7af7b720`)
+### Tear-off FEEL fixed after live testing (`1e6f4775`)
 
-Maintainer tested `f01d67d0` and reported: *"it does work but not very smooth, no indication that its
+Maintainer tested `4f98c9e9` and reported: *"it does work but not very smooth, no indication that its
 going to create a new window from the tab. And it loses focus so its not obvious what is happening."*
 Three distinct causes:
 
@@ -3396,7 +3423,7 @@ the ad-hoc v3.0.0-revived.24 test build and ~/build/.../Release/TextMate.app no 
 Consequence: Check for Updates will refuse, correctly, because an ad-hoc build has no team
 identifier. brew upgrade --cask textmate-revived restores a signed install.`
 
-### Tab drag: reviewer feedback fixed (`f01d67d0`)
+### Tab drag: reviewer feedback fixed (`4f98c9e9`)
 
 schriftgestalt on PR #15: *"having the tabs to drag off like that makes it very difficult to
 drag-rearrange tabs. Let the tab move horizontally and start the drag off only if the mouse is some
@@ -3426,7 +3453,7 @@ CFBundleShortVersionString and binary mtime before believing any GUI verificatio
 (`DocumentWindowController.mm:1849`). `registerForDraggedTypes:` is per-instance and unscoped, so
 AppKit already routes cross-window drags.
 
-### Window-onto-tabbar merge landed (`9e9162fc`) — UNVERIFIED, test this first
+### Window-onto-tabbar merge landed (`411423e1`) — UNVERIFIED, test this first
 
 Drag a whole window over another window's tab bar, hold 1.0 s, its tabs merge in.
 
@@ -3552,9 +3579,9 @@ blow that gate outright. Shrink first, then spend. Removing Contributions bought
 
 | Commit | What |
 |---|---|
-| `3b59b4eb` | Removed the About window's Contributions page, `bin/gen_credits.rb`, its CSS and JS; added a contributors link to `About.md` |
-| `ad635a95` | Dropped stale Contributions references from `bin/build`, `README.md`, CI workflow |
-| `6915872e` | Corrected the fork's bundle id in `measure.sh` and the Phase 0 baseline |
+| `970ddf45` | Removed the About window's Contributions page, `bin/gen_credits.rb`, its CSS and JS; added a contributors link to `About.md` |
+| `92ec2917` | Dropped stale Contributions references from `bin/build`, `README.md`, CI workflow |
+| `04d9073a` | Corrected the fork's bundle id in `measure.sh` and the Phase 0 baseline |
 
 **Why Contributions went, beyond the 1536 KB:** `bin/gen_credits.rb` called `api.github.com`
 *during the build*, making builds non-hermetic and differently broken offline; the About window
@@ -3748,7 +3775,7 @@ number with modestly better codegen, while adding a second toolchain to a build 
 unified, and Swift/C++ interop still handles the templated `oak::basic_tree_t` / scope node graphs
 poorly. Algorithm beats language here.
 
-### THE FAST-REJECT LANDED — 2.3x on a cold open (`72fa771f`)
+### THE FAST-REJECT LANDED — 2.3x on a cold open (`cd1c793b`)
 
 The one lever that reduces the work rather than moving it. `path_t` precomputes its literal
 (wildcard-free) first scope component at parse time; `does_match` scans the ancestor chain for it
@@ -3836,7 +3863,7 @@ removal was sequenced first.
 
 ### CRASH ON QUIT — the off-thread cache warming was reverted
 
-`938179fa` (warm `value_for_setting`'s cache from the parser's background queue) **crashed the app on
+`232671cd` (warm `value_for_setting`'s cache from the parser's background queue) **crashed the app on
 quit** and has been reverted. It bought 8%; it cost a SIGSEGV. Bad trade, and my defect.
 
 ```
@@ -3930,7 +3957,7 @@ failures are pre-existing spellchecking ones, reproduced with the change stashed
 - `bin/build` succeeds with both the Contributions removal and the cache fix applied.
 - Bundle is **26,164 KB**, down from 27,704 — the full 1,540 KB, and now **1,764 KB under
   `undead`** rather than 224 KB over. Artwork set-difference check prints nothing.
-- `73a3299a` records why the first post-removal measurement showed the bundle getting *larger*:
+- `5c2153c7` records why the first post-removal measurement showed the bundle getting *larger*:
   `assemble_resources.sh` copies but never deletes, so an incremental build keeps resources you
   removed. Delete `Resources/About` before trusting any local size figure.
 
@@ -4048,7 +4075,7 @@ flags.
 
 ## 2026-08-16 — Phase 6 adoption complete: `NSVisualEffectView` is gone from the tree
 
-**`6c7a46cb`** moves the last six surfaces onto glass — both choosers' footer bars, the Bundles
+**`fba3c3ed`** moves the last six surfaces onto glass — both choosers' footer bars, the Bundles
 preferences footer, the tooltip, the choice menu, and `OakBackgroundFillView`'s header style. The
 completion check is a grep, and it comes back empty:
 
@@ -4104,7 +4131,7 @@ the UI work from #1469; the maintainer has asked him for it and will say when it
 
 ## 2026-08-15 — Tab tear-off: mostly already built, only the trigger was missing
 
-**`2da8ac7e`.** Dragging a tab out of the window now gives it a window of its own. Maintainer
+**`784280fb`.** Dragging a tab out of the window now gives it a window of its own. Maintainer
 request, and the survey that preceded it saved most of the work.
 
 **`takeTabsToTearOffFrom:` (`DocumentWindowController.mm:1733`) already did the whole job** — creates
@@ -4149,7 +4176,7 @@ confirmed the window-drag fix by hand; this needs the same.
 
 ## 2026-08-15 — Window drag restored; two ivars with the same name; Legal page audited
 
-**`0c48bae8` restores window dragging.** With the tab bar in the titlebar row there was no bare
+**`24d5e1b0` restores window dragging.** With the tab bar in the titlebar row there was no bare
 titlebar left to grab and the window could not be moved at all.
 
 **The trap: two different ivars named `_backgroundView` in `OakTabBarView.mm`.**
@@ -4204,7 +4231,7 @@ outreach is pending.
 
 ## 2026-08-15 — About window centres on the frontmost document window
 
-**`9f1f6986`.** The About panel now centres on the frontmost document window, or on the active screen
+**`2aeff76a`.** The About panel now centres on the frontmost document window, or on the active screen
 when none is open, instead of landing wherever it was last left. Maintainer request.
 
 Two separate causes, not one:
@@ -4233,10 +4260,10 @@ as v3.0.0-revived.22.
 
 ## 2026-08-15 — PR #1469's author corrected us, and he was right
 
-**`1f0ff406` retracts a false claim this project published about someone else's work.**
+**`7c3886a1` retracts a false claim this project published about someone else's work.**
 
 The Liquid Glass spec said PR #1469 (`textmate/textmate`) "reintroduces 11 `.rave` files — the build
-system Phase 2 deleted." Georg Seifert (@schriftgestalt), its author, replied on commit `7cf1ff90`:
+system Phase 2 deleted." Georg Seifert (@schriftgestalt), its author, replied on commit `71e905a3`:
 
 > removing the .rave build system was the first thing I did. My fork build with Xcode all the way.
 
@@ -4274,7 +4301,7 @@ a side effect of a formatting request.
 
 ## 2026-08-15 — Last two .rave files deleted; credential audit; two bugs from maintainer testing
 
-**`56e021cb` deletes `PlugIns/dialog/default.rave` and `PlugIns/dialog-1.x/default.rave`** — the last
+**`25f3c09e` deletes `PlugIns/dialog/default.rave` and `PlugIns/dialog-1.x/default.rave`** — the last
 two tracked survivors of the build system Phase 2 replaced. The maintainer asked whether any had crept
 back; they had never left. Nothing reads them: every other `default.rave` mention in the tree is a
 comment in `Xcode/scripts/*.sh` citing the old file as the source a build setting was derived from,
@@ -4334,7 +4361,7 @@ unverified for the titlebar tabs, and cannot be verified in this environment.
 
 ## 2026-08-15 — Tabs moved into the titlebar row; and a probe that measured its own input
 
-**Branch:** `phase-6/titlebar-tabs`, off master at `570c8be9`. `4b978fd6` moves the tab bar into the
+**Branch:** `phase-6/titlebar-tabs`, off master at `611986f4`. `8913ffff` moves the tab bar into the
 window's titlebar row beside the traffic lights, iTerm2-style, reclaiming a row of chrome. Not
 merged; the implementer's final verification had not been filed when this was written.
 
@@ -4399,7 +4426,7 @@ a look, then ship as v3.0.0-revived.22.
 
 ## 2026-08-15 — Increment 4 complete; and 40 more images have never shipped
 
-**`0bce7964` — all four chrome bars are on glass.** `HOStatusBar`, `OFBHeaderView` and
+**`9fde7244` — all four chrome bars are on glass.** `HOStatusBar`, `OFBHeaderView` and
 `OFBActionsView` joined `OTVStatusBar`. `OakAppKit_test: 25 tests passed`, application builds. The
 file browser's actions bar visibly gains the glass view's rounded corner, which is the first place
 in this phase the material reads at all — the editor status bar sits over a flat text view, so glass
@@ -4408,7 +4435,7 @@ there is indistinguishable from the old flat bar.
 `HOStatusBar` needed one thing beyond the brief's survey: its `setIndeterminateProgress:` adds
 subviews dynamically, and those calls needed retargeting to the holder alongside the static ones.
 
-### `5bcba5cc` — the .18 image fix was half a fix, and the other half was mine to miss
+### `764a5106` — the .18 image fix was half a fix, and the other half was mine to miss
 
 The implementer stopped on three blank buttons in the file browser and root-caused it as
 pre-existing. Auditing it properly found far worse: **79 image files exist under `Frameworks/`, and
@@ -4451,7 +4478,7 @@ neither could be exercised. The height-neutrality test covers the first mechanic
 
 ## 2026-08-15 — Tab close button always visible; iTerm2's titlebar tabs use the mechanism we already have
 
-**`fb8d25f2` — the tab close button no longer hides until hover.** Maintainer request. The mechanism
+**`df401c8e` — the tab close button no longer hides until hover.** Maintainer request. The mechanism
 was a KVO binding: `closeButtonAlphaValue` returned 1 only when `_mouseInside || _modified ||
 _voiceOverEnabled`. It now returns 1 whenever there is a tab item, and
 `keyPathsForValuesAffectingCloseButtonAlphaValue` narrows to `tabItem` accordingly. The modified
@@ -4503,7 +4530,7 @@ unplanned increment.
 
 ## 2026-08-15 — Editor status bar on glass; and Reduce Transparency invalidates a claim I made
 
-**Task 2 landed:** `cf0aa263` moves `OTVStatusBar` off `NSVisualEffectView` onto a plain `NSView`
+**Task 2 landed:** `8cb5ba06` moves `OTVStatusBar` off `NSVisualEffectView` onto a plain `NSView`
 hosting `OakWrapInGlass`. `OakAppKit_test: 24 tests passed`, application builds, and a window-only
 screenshot confirms every control is present and correctly placed — line/column, the grammar popup,
 tab size, the bundle-item and symbol controls, the macro dot — at unchanged height.
@@ -4513,7 +4540,7 @@ tab size, the bundle-item and symbol controls, the macro dot — at unchanged he
 `NSWorkspace.accessibilityDisplayShouldReduceTransparency` returns `YES`. macOS flattens every
 vibrancy and glass material at the compositor when that is on.
 
-**This retracts a claim committed in `a6a5b169`.** That commit put in the spec that
+**This retracts a claim committed in `e051af8b`.** That commit put in the spec that
 `NSVisualEffectMaterialTitlebar` "does not silently become Liquid Glass on macOS 26", citing a
 screenshot of the flat status bar as proof. The screenshot proved nothing — the bar was flat because
 *everything* is flat on this machine. Whether that material maps to glass on macOS 26 is still
@@ -4534,8 +4561,8 @@ implicates the diff — no target/action wiring was touched — but neither is p
 
 ## 2026-08-15 — Increment 4 planned and started: the chrome bars
 
-**Branch:** `phase-6/liquid-glass-chrome-bars`, off master at `43858aee`. Plan committed as
-`b80a42b8`. Not merged.
+**Branch:** `phase-6/liquid-glass-chrome-bars`, off master at `0cbabadc`. Plan committed as
+`0ec6ed18`. Not merged.
 
 Plan: `docs/superpowers/plans/2026-08-15-liquid-glass-chrome-bars.md`. Ledger:
 `.superpowers/sdd/2026-08-15-liquid-glass-chrome-bars/`.
@@ -4564,7 +4591,7 @@ increment 2 hit:
 `updateConstraints` (`:90-127`), so its holder must be reachable from that method — an instance
 variable, not a local.
 
-**Task 1 has landed.** `5e97d957` adds `OakWrapInGlass` and
+**Task 1 has landed.** `3597c3c0` adds `OakWrapInGlass` and
 `Frameworks/OakAppKit/tests/t_glass_wrap.mm` — 78 insertions across three files. Count verified by
 running the binary directly rather than taken from the implementer's report:
 `OakAppKit_test: 24 tests passed`, up from 21.
@@ -4590,7 +4617,7 @@ v3.0.0-revived.21).
 `<team id>`, notarized, stapled, `spctl` accepts it as `Notarized Developer ID`.
 
 **Increment 4 (chrome bars) is surveyed, and three spec claims were wrong.** All corrected in
-`a6a5b169`; the details are in the spec, the consequences are here.
+`e051af8b`; the details are in the spec, the consequences are here.
 
 1. **There is no contained effect view to swap.** `OTVStatusBar`, `HOStatusBar`, `OFBHeaderView`
    and `OFBActionsView` each **subclass `NSVisualEffectView`** and add their controls directly to
@@ -4612,7 +4639,7 @@ v3.0.0-revived.21).
 26 SDK, was screenshotted. `NSVisualEffectMaterialTitlebar` renders flat and opaque — it does **not**
 silently become Liquid Glass. Increment 4 is real work with a real visible result.
 
-**If interrupted here:** increment 2 is shipped and merged (PR #13, master at `4cb82ff7`); nothing
+**If interrupted here:** increment 2 is shipped and merged (PR #13, master at `5e34331f`); nothing
 is in flight. Increment 4 is surveyed but **not yet planned** — no plan file, no branch, no ledger.
 Write the plan from the corrected spec, then execute `OTVStatusBar` alone first as the probe (it is
 on every editor window), render it with the live-window harness, and only batch `HOStatusBar`,
@@ -4658,7 +4685,7 @@ screen at all times. Increment 3's overlays fold in afterwards.
 
 ## 2026-08-14 — Phase 6 increment 2 planned; spec corrected against the SDK and the code
 
-**Branch:** `phase-6/liquid-glass-small-controls`, off master at `56d193b7`. Not merged.
+**Branch:** `phase-6/liquid-glass-small-controls`, off master at `f5c435f5`. Not merged.
 
 **What changed.** `docs/superpowers/plans/2026-08-14-liquid-glass-small-controls.md` is new — the
 plan for increment 2 — and the design spec gained two corrections, both from checking rather than
@@ -4695,8 +4722,8 @@ glass rect is bit-identical, and live `screencapture` of the same window agrees 
 with no visible window, no activation policy, and no screen-recording permission. So the screenshots
 are a real test, they run headless, and they run under CI.
 
-**The renders caught a silent regression the test suite could not.** `70d21a88` fixes it and
-`1e0f80df` adds the render test that found it.
+**The renders caught a silent regression the test suite could not.** `2b9e82e6` fixes it and
+`fdddd9bc` adds the render test that found it.
 
 The migration had shrunk the control from 22 points tall to **16**, and every test still passed.
 Handing the display field to the glass as its `contentView` makes AppKit pin the field to fill the
@@ -4713,7 +4740,7 @@ still centred). A required constraint would have conflicted with any such host. 
 between the glass and the field absorbs the stretching so the glyphs stay centred rather than being
 pulled to the full height.
 
-**Task 2 landed earlier — the recorder is on glass.** `776ed70c` modifies
+**Task 2 landed earlier — the recorder is on glass.** `df8a6f09` modifies
 `Frameworks/OakAppKit/src/OakKeyEquivalentView.mm` and adds `t_key_equivalent_view.mm`, taking the
 suite to `OakAppKit_test: 16 tests passed`. This is the first application code in the fork to call a
 glass constructor. The control now installs an `NSGlassEffectView` as its first subview with the
@@ -4728,7 +4755,7 @@ overload for that enum lives in the first file. The generic `to_s(_T const&)` fa
 iterate the enum, and the error — `no viable 'begin' function` — reads as though the assertion is
 wrong rather than misplaced. Use `OAK_ASSERT(a == b)`.
 
-**Task 1 landed earlier.** `765eb320` adds the snapshot harness,
+**Task 1 landed earlier.** `1624aee8` adds the snapshot harness,
 `Frameworks/OakAppKit/tests/t_glass_snapshot.mm` (129 lines, one file). It exposes `SnapshotView`,
 `WriteSnapshotIfRequested` and `MeanDifference` for Task 3 to reuse, and its own test asserts that
 glass actually rendered — a floor of 0.02 against a measured 0.44, so it fails outright if the
@@ -4845,7 +4872,7 @@ Nothing in flight. Next step is planning **Phase 6 increment 2** (small controls
 `OakKeyEquivalentView`, `OFBFinderTagsChooser`) against the foundation, with screenshots in both
 appearances for the maintainer to review — that is where visible change starts.
 
-## 2026-08-14 — Final review found the spec's own explanation was wrong; fixed (`0aa31d5c`)
+## 2026-08-14 — Final review found the spec's own explanation was wrong; fixed (`ad34fac1`)
 
 The whole-branch review returned three Important findings, all in API shape, all fixed in one wave.
 **10 tests passing**, full app builds.
@@ -4887,7 +4914,7 @@ the Liquid Glass foundation. Rulings are in
 
 ## 2026-08-14 — Liquid Glass foundation done: 5/5 tasks, 25/25 parity (Task 5)
 
-Branch `phase-6/liquid-glass-foundation`, 13 commits `d805ce4a..a04e6dc4`. Full app build succeeds.
+Branch `phase-6/liquid-glass-foundation`, 13 commits `2c6dd12e..a7a731c4`. Full app build succeeds.
 **25 of 25 baseline targets match** `docs/benchmarks/2026-08-12-ninja-parity.md`: `scm` 2/84,
 `buffer` 3/26, `file` 1/11, `cf` exit 138, the other 21 pass. Plus `Onigmo` 2 and the new
 `OakAppKit` 8.
@@ -4933,7 +4960,7 @@ macro that makes a failure *less* legible than no assertion at all. The reviewer
 it — it built a repro and confirmed exit 134.
 
 **That line was verbatim from the brief I wrote.** The implementer followed instructions exactly.
-Fixed to `OAK_ASSERT(view.contentView == content)` (`219132ae`), which is how the sibling container
+Fixed to `OAK_ASSERT(view.contentView == content)` (`72a906ea`), which is how the sibling container
 test already avoided the trap, and the warning — the visible tell — is now gone from the build log.
 The same round added the missing `translatesAutoresizingMaskIntoConstraints` test for
 `OakCreateGlassBackground`, which its sibling had and it did not. Re-review: both ADDRESSED, no new
@@ -4955,7 +4982,7 @@ baseline — `scm` 2/84, `buffer` 3/26, `cf` exit 138, rest passing — with `co
 
 ## 2026-08-14 — Liquid Glass foundation complete: all three constructors landed (Task 4 of 5)
 
-`OakGlassChromeMetrics` added, commit `52057e6a`. **7 tests passing.** The foundation the whole
+`OakGlassChromeMetrics` added, commit `b7d61923`. **7 tests passing.** The foundation the whole
 phase rests on now exists in `Frameworks/OakAppKit/src/OakUIConstructionFunctions`:
 
 ```objc
@@ -4982,15 +5009,15 @@ entry**: additive increment, and a CHANGELOG push to master triggers a release.
 
 ## 2026-08-14 — Glass constructors 2 of 3 landed; two more build traps documented (Tasks 2-3)
 
-**Task 2** — `OakCreateGlassContainer`, commit `3bf9695b`. **Task 3** — `OakCreateGlassBackground`,
-commit `b8934940`. 6 tests passing, all verified registered in the generated runner.
+**Task 2** — `OakCreateGlassContainer`, commit `e7341cb1`. **Task 3** — `OakCreateGlassBackground`,
+commit `23b79a15`. 6 tests passing, all verified registered in the generated runner.
 
 **The stale-runner fix needed a second half.** Setting `basedOnDependencyAnalysis: false` stopped
 changed tests being missed, but made an unconditional `mv` bump the runner's mtime every build,
 forcing a recompile and relink of every test target every time. The reviewer caught that; its
 suggested `cmp -s` guard was then **inert**, because `bin/gen_test:133` emitted `<%= Time.now %>`
 into the runner's version string, so two consecutive generations always differed. Confirmed by
-diffing them — the timestamp was the only delta. Dropped it (`0f17f727`); "generated just now"
+diffing them — the timestamp was the only delta. Dropped it (`78c46005`); "generated just now"
 carries no information in a test runner's `--version`. Both properties now verified together: a
 no-op build leaves the mtime untouched, and appending a failing test still gives `1 of 3 tests
 failed`, exit 1. Fixing either half alone breaks the other.
@@ -5029,7 +5056,7 @@ whenever the output existed and never learned a test file had changed. **Adding 
 in this repository did nothing, while the suite reported green.** Anyone practising TDD here would
 have watched their red test pass.
 
-**Fix** (`f6f3ec51`): `basedOnDependencyAnalysis: false` on all 28 phases — the pattern this project
+**Fix** (`0a095ee8`): `basedOnDependencyAnalysis: false` on all 28 phases — the pattern this project
 already uses for its four resource-assembly phases. Same probe afterwards:
 
 ```
@@ -5046,7 +5073,7 @@ verification runs in this repo that only exercised existing tests against change
 trustworthy; any past claim that a *newly added* test passed does not.
 
 **Task 2 itself:** `OakCreateGlassContainer` added to `OakUIConstructionFunctions`, commit
-`3bf9695b`, 2 tests passing.
+`e7341cb1`, 2 tests passing.
 
 **If interrupted here.** Tasks 1-2 complete, 3-5 not started. Resume from the SDD ledger at
 `.superpowers/sdd/2026-08-14-liquid-glass-foundation/progress.md`, which records every ruling. Still
@@ -5057,7 +5084,7 @@ triggers a release.
 
 Branch `phase-6/liquid-glass-foundation`, executing
 `docs/superpowers/plans/2026-08-14-liquid-glass-foundation.md` subagent-driven. Task 1 committed as
-`4cd0e5a8`.
+`c5573061`.
 
 **What Task 1 did.** Added the `OakAppKit_test` target to `project.yml`, regenerated
 `TextMate.xcodeproj`, added a placeholder `Frameworks/OakAppKit/tests/t_glass.mm`, and wired
@@ -5456,7 +5483,7 @@ is the expected shape when unwinding an inherited pipeline that has never once e
 
 ## 2026-08-14 — PR #9 merged on green CI; first Release run reaches the signing step
 
-**Merged.** PR #9 is on master as `f20b6625` after three CI rounds, each exposing the next latent
+**Merged.** PR #9 is on master as `741ba23f` after three CI rounds, each exposing the next latent
 failure — `multimarkdown` missing, then the deleted `network_test` still in the target list, then
 green: build 2m50s, test 7m54s across 19 targets, scan 12s. First green CI run this repository has
 ever had.
@@ -5481,7 +5508,7 @@ tagging and release creation are steps 13-14, well downstream of the step-6 fail
 credential-less run cannot leave a bad tag behind. Re-running after adding secrets is therefore
 safe and needs no cleanup.
 
-**If interrupted here.** Master is clean at `f20b6625`, v3.0.0-revived.16 deployed locally. The next
+**If interrupted here.** Master is clean at `741ba23f`, v3.0.0-revived.16 deployed locally. The next
 action is the maintainer's: follow `docs/RELEASING.md`'s "First-time setup" to export the Developer
 ID identity as a `.p12` and set `MAC_CERTIFICATE_P12`, `MAC_CERTIFICATE_PWD`, `APPLE_ID`,
 `APPLE_ID_PWD` and `APPLE_TEAM_ID`, then re-run the Release workflow via `workflow_dispatch`.
@@ -5673,7 +5700,7 @@ untouched here.
 executed through the built app's copy returns `ext=UTF-8` with non-ASCII intact. `src/` absent from
 the built app.
 
-**Merged.** PR #8 merged to master as `a1df7c19`, carrying v3.0.0-revived.14 and .15. Branch
+**Merged.** PR #8 merged to master as `9ce1b98f`, carrying v3.0.0-revived.14 and .15. Branch
 deleted, master synced, tree clean. The PR's title and body were rewritten before merging — it had
 been opened as a narrow shebang fix and grew into the fork migration, so the description no longer
 matched its contents.
