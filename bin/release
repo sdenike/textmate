@@ -110,7 +110,17 @@ say "Re-signed $count Mach-O files"
 # CodeResources seal. Each enclosing bundle is signed again before the outer app.
 count=0
 while IFS= read -r -d '' b; do
-	codesign --force --sign "$CS_IDENTITY" --options runtime --timestamp "$b" 2>/dev/null
+	# Signing again without --entitlements strips the ones Xcode applied. For the
+	# Quick Look extension that removes com.apple.security.app-sandbox, and macOS
+	# refuses to load an unsandboxed extension ("plug-ins must be sandboxed"): it
+	# never registers and previews silently do nothing. Every release up to
+	# v3.0.0-revived.30 shipped that way, because local ad-hoc builds are not
+	# re-signed and so never showed it.
+	ENT=()
+	case "$b" in
+		*/QuickLookExtension.appex) ENT=(--entitlements Xcode/generated/QuickLookExtension.entitlements) ;;
+	esac
+	codesign --force --sign "$CS_IDENTITY" --options runtime --timestamp ${ENT[@]+"${ENT[@]}"} "$b" 2>/dev/null
 	count=$((count+1))
 done < <(find "$APP/Contents" \
            \( -name "*.tmplugin" -o -name "*.framework" \
@@ -132,7 +142,12 @@ case "$SIGNATURE" in
 	*flags=*runtime*) ;;
 	*) die "hardened runtime flag missing" ;;
 esac
-say "Signature verified, hardened runtime on"
+QL_ENTITLEMENTS="$(codesign -d --entitlements - --xml "$APP/Contents/PlugIns/QuickLookExtension.appex" 2>/dev/null | tr -d '\0')"
+case "$QL_ENTITLEMENTS" in
+	*com.apple.security.app-sandbox*) ;;
+	*) die "the Quick Look extension lost its sandbox entitlement; it would not load" ;;
+esac
+say "Signature verified, hardened runtime on, Quick Look extension sandboxed"
 
 NOTES="$WORK/release-notes.md"
 bin/extract_changes -v "$VERSION" -o "$NOTES" CHANGELOG.md
