@@ -4,6 +4,19 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-26 — `.32` published; release doc rewritten; credentials scrubbed from the tree
+
+- **Published:** `v3.0.0-revived.31` and `.32` with `bin/release`; `.32` installed from Homebrew, Gatekeeper accepts
+  it, Quick Look registers at `.32`.
+- **`docs/RELEASING.md`** described the deleted GitHub workflow; rewritten for `bin/ci` + `bin/release`.
+- **Credential sweep:** the team identifier was in this file and in `docs/RELEASING.md`, and the Apple ID was in this
+  file's own 2026-08-15 audit table. Both are replaced with placeholders in the tree. **They remain in git history**
+  (commits from 2026-08-13 to 2026-08-17); removing them means rewriting published history, which is the maintainer's
+  call. The 2026-08-15 note below that calls the team identifier's presence "correct" is superseded by the standing rule.
+- **If interrupted here:** nothing pending except that decision.
+
+---
+
 ## 2026-12-26 — Empty tab bar double-click zooms instead of opening a tab; `v3.0.0-revived.32`
 
 Branch `fix/tabbar-double-click-zoom`.
