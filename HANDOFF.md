@@ -183,6 +183,8 @@ runner moved to the `xcode-27` image (Xcode 27.1, a GitHub *preview* label) on 2
 revert is one line (`runs-on: macos-26`) if signing or notarization misbehaves on the new image. Parse benchmark unchanged
 (1.09 s). `buffer_test`'s three spelling tests are fixed (STREAM.md 2026-10-27: `wait_for_repair` never re-checked spelling); `buffer` is now in CI's `TESTS` list.
 
+**All of `.30`, `.31` and `.32` are published** (2026-12-26, `bin/release`); `docs/RELEASING.md` describes the local process.
+
 **v3.0.0-revived.32 (2026-12-26):** double-clicking the empty tab bar zooms the window (standard title bar behaviour)
 instead of opening a new tab. `OakTabBarView`'s `mouseDownCanMoveWindow` is a plain `YES` and the background view's
 `doubleAction` is gone. Checked with synthetic clicks: zoom toggles, tab count unchanged, drag and tab tear-off intact.

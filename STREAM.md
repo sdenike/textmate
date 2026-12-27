@@ -4,6 +4,19 @@ Running work log, newest first. Timestamp · what · why · if-interrupted-here.
 
 ---
 
+## 2026-12-26 — `.32` published; release doc rewritten; credentials scrubbed from the tree
+
+- **Published:** `v3.0.0-revived.31` and `.32` with `bin/release`; `.32` installed from Homebrew, Gatekeeper accepts
+  it, Quick Look registers at `.32`.
+- **`docs/RELEASING.md`** described the deleted GitHub workflow; rewritten for `bin/ci` + `bin/release`.
+- **Credential sweep:** the team identifier was in this file and in `docs/RELEASING.md`, and the Apple ID was in this
+  file's own 2026-08-15 audit table. Both are replaced with placeholders in the tree. **They remain in git history**
+  (commits from 2026-08-13 to 2026-08-17); removing them means rewriting published history, which is the maintainer's
+  call. The 2026-08-15 note below that calls the team identifier's presence "correct" is superseded by the standing rule.
+- **If interrupted here:** nothing pending except that decision.
+
+---
+
 ## 2026-12-26 — Empty tab bar double-click zooms instead of opening a tab; `v3.0.0-revived.32`
 
 Branch `fix/tabbar-double-click-zoom`.
@@ -3232,7 +3245,7 @@ workflow's exit code:
 ```
 sha256   eaaad58219f0f4b2d3427624017c4b40ff8c095ef789879b45c895fbe8da7099
 cask     same sha256                                    -> brew upgrade works
-signing  Developer ID Application: Shelby Denike (485WH9DHS4)
+signing  Developer ID Application: Shelby Denike (<team id>)
 spctl    accepted, source=Notarized Developer ID
 stapler  The validate action worked!
 bundle   26,076 KB   (undead: 27,928)
@@ -4263,13 +4276,13 @@ Scanned the current tree **and the full history**, not just what is checked out:
 
 | | |
 |---|---|
-| Apple ID `denike@gmail.com` | not present; `git log -S` finds it in no commit, ever |
+| Apple ID `<redacted>` | not present; `git log -S` finds it in no commit, ever |
 | The app-specific password exposed in chat | not present; never in history |
 | `.p12` / `.pem` / `.key` / `.cer` / `.mobileprovision` | none tracked |
 | Workflows | reference `secrets.NAME` only — values live in GitHub Secrets |
 | gitleaks pre-commit | active, `.githooks/pre-commit` via `core.hooksPath` |
 
-**Team ID `485WH9DHS4` does appear** in `STREAM.md` and `docs/RELEASING.md`, and that is correct
+**Team ID `<team id>` does appear** in `STREAM.md` and `docs/RELEASING.md`, and that is correct
 rather than an oversight. A Team ID is public by design — it is embedded in every signed binary and
 anyone who downloads the app can read it with `codesign -dv --verbose=2`, which is exactly how
 Gatekeeper validates and how `OakDownloadManager` refuses an update signed by a different team.
@@ -4560,7 +4573,7 @@ v3.0.0-revived.21).
 
 **The release is out and checked end to end**, not just reported green: cask SHA256
 `1d9c8f08…5343` matches the published asset byte-for-byte, signed by Developer ID
-`485WH9DHS4`, notarized, stapled, `spctl` accepts it as `Notarized Developer ID`.
+`<team id>`, notarized, stapled, `spctl` accepts it as `Notarized Developer ID`.
 
 **Increment 4 (chrome bars) is surveyed, and three spec claims were wrong.** All corrected in
 `a6a5b169`; the details are in the spec, the consequences are here.
@@ -5066,7 +5079,7 @@ release.
 **v3.0.0-revived.18 published and installed via Check for Updates.** The maintainer ran the in-app
 updater and it downloaded, verified, installed and relaunched — the **first time that path has ever
 completed**. Verified afterwards: the running app is `3.0.0-revived.18` signed by
-`Developer ID Application: Shelby Denike (485WH9DHS4)`, all **40 of 40** framework images are at the
+`Developer ID Application: Shelby Denike (<team id>)`, all **40 of 40** framework images are at the
 Resources root including `CloseTemplate` and `TabOverflowThinTemplate`, and the tap cask
 auto-bumped to `.18`. The full chain — sign, notarize, publish, bump cask, self-update — now works
 end to end.
@@ -5323,7 +5336,7 @@ own assertions:
 ```
 codesign --verify --deep --strict   valid on disk; satisfies its Designated Requirement
 codesign -dv                        flags=0x10000(runtime)   <- hardened runtime
-                                    Authority=Developer ID Application: Shelby Denike (485WH9DHS4)
+                                    Authority=Developer ID Application: Shelby Denike (<team id>)
                                     Authority=Developer ID Certification Authority
                                     Authority=Apple Root CA
 spctl --assess --type execute       accepted, source=Notarized Developer ID
@@ -5536,7 +5549,7 @@ repository.
   staples with a retry loop, and verifies with `spctl`.
 - `SoftwareUpdate` already targets GitHub Releases and verifies Developer ID by Team Identifier.
 - `ENABLE_HARDENED_RUNTIME = YES`; entitlements exist for the app and `mate`.
-- A valid **Developer ID Application: Shelby Denike (485WH9DHS4)** identity is present locally.
+- A valid **Developer ID Application: Shelby Denike (<team id>)** identity is present locally.
 
 **What actually blocks a release — configuration, not code:**
 
@@ -5576,7 +5589,7 @@ this session showed exactly one check (`scan`) — `build-and-test` was never in
 **The `.p12` question.** There is **no `.p12` anywhere** in the home directory. What exists are
 `AuthKey_*.p8` App Store Connect API keys under `~/.appstoreconnect/private_keys/` — a different
 credential, for API/notarytool authentication, not code signing. The signing identity lives in the
-login keychain (`Developer ID Application: Shelby DeNike (485WH9DHS4)`); a `.p12` is how it gets
+login keychain (`Developer ID Application: Shelby DeNike (<team id>)`); a `.p12` is how it gets
 into CI and has to be exported once.
 
 `sdenike/hidden-revived` uses the same scheme under different secret names
